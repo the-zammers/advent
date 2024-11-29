@@ -5,4 +5,4 @@ This is my list of solutions for Advent of Code 2024 in Haskell. The `src/` fold
 
 Run a given day's code using `. run ARGS` or `cabal run -v0 aoc23 -- ARGS`. The arguments are a space-delimited list of numbers, optionally followed by a `-SUFFIX` to note a specific file should be used rather than the main one. For example, `. run 4 17-b 23` would run days 4, 17, and 23, with the file `day17-b.txt` being used as the second input.
 
-This setup is based on the work of Martinsos for AOC 2023, with some bits of my own added. It has only been tested with GHC 9.4.8 and Cabal 3.10.3.0.
+This setup is based on the work of Martinsos for [AOC 2023](https://github.com/Martinsos/aoc-2023-haskell-template), with some bits of my own added. It has only been tested with GHC 9.4.8 and Cabal 3.10.3.0.
