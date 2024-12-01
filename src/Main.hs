@@ -2,9 +2,7 @@
 
 module Main (main) where
 
-import System.Environment (getArgs)
 import Control.Exception (catchJust)
-import System.IO.Error (isDoesNotExistError)
 import Control.Monad (guard)
 import Day01 (day01)
 import Day02 (day02)
@@ -31,6 +29,8 @@ import Day22 (day22)
 import Day23 (day23)
 import Day24 (day24)
 import Day25 (day25)
+import System.Environment (getArgs)
+import System.IO.Error (isDoesNotExistError)
 
 main :: IO ()
 main = mapM_ run =<< getArgs
@@ -38,10 +38,10 @@ main = mapM_ run =<< getArgs
 run :: String -> IO ()
 run s = do
     let day = fst $ head $ reads @Integer s
-    let path = "data/day" ++ (if day < 10 then ('0':) else id) s ++ ".txt"
+    let path = "data/day" ++ (if day < 10 then ('0' :) else id) s ++ ".txt"
     putStrLn $ "Day " ++ show day ++ " (" ++ path ++ "):"
     contents <- catchJust (guard . isDoesNotExistError) (Just <$> readFile path) (const $ pure Nothing)
-    getDay day contents 
+    getDay day contents
     putStrLn ""
 
 getDay :: Integer -> (Maybe String -> IO ())

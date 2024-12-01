@@ -1,25 +1,20 @@
 module Day01 (day01) where
 
-import Data.Char (isDigit, digitToInt)
-import Data.List (isPrefixOf)
-import Data.Maybe (listToMaybe)
+import Data.Bifunctor (bimap)
+import Data.List (sort)
 
 day01 :: Maybe String -> IO ()
 day01 Nothing = error "input required"
 day01 (Just contents) = do
-    print $ solve partA contents
-    print $ solve partB contents
+    let (l, r) = unzip $ map (both (read @Integer) . break (== ' ')) $ lines contents
+    print $ sum $ zipWith difference (sort l) (sort r)
+    print $ sum $ map (\i -> i * count i r) l
 
-solve :: ([Char] -> [Integer]) -> String -> Integer
-solve f = sum . map ((\x -> 10 * head x + last x) . f) . lines
+both :: (a -> b) -> (a, a) -> (b, b)
+both x = bimap x x
 
-partA, partB :: [Char] -> [Integer]
-partA = map digitToInteger . filter isDigit
-partB [] = []
-partB (x:xs) = maybe (if isDigit x then (digitToInteger x :) else id) (:) digitAtFront $ partB xs
-  where
-    digitAtFront = listToMaybe [i | (y,i) <- digits, y `isPrefixOf` (x:xs)]
-    digits = zip ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"] [1..]
+difference :: (Num a) => a -> a -> a
+difference a b = abs $ a - b
 
-digitToInteger :: Char -> Integer
-digitToInteger = toInteger . digitToInt
+count :: (Eq a) => a -> [a] -> Integer
+count i = toInteger . length . filter (== i)
