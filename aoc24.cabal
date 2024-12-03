@@ -29,6 +29,7 @@ executable aoc24
         , containers ^>=0.7
         , vector ^>=0.13.2.0
         , array ^>=0.5.4.0
+        , process ^>=1.6.25.0
 
     other-modules:
         Day01
