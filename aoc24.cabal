@@ -24,7 +24,7 @@ executable aoc24
         MonadComprehensions
 
     build-depends:
-        base ^>=4.17.2.1
+        base ^>=4.19.2.0
         , split ^>=0.2.5
         , containers ^>=0.7
         , vector ^>=0.13.2.0

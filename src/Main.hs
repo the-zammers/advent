@@ -4,6 +4,7 @@ module Main (main) where
 
 import Control.Exception (catchJust)
 import Control.Monad (guard)
+import Data.Maybe (fromMaybe, listToMaybe)
 import Day01 (day01)
 import Day02 (day02)
 import Day03 (day03)
@@ -37,7 +38,7 @@ main = mapM_ run =<< getArgs
 
 run :: String -> IO ()
 run s = do
-    let day = fst $ head $ reads @Integer s
+    let day = fromMaybe (error $ "invalid day: " ++ s) $ listToMaybe $ fst <$> reads @Integer s
     let path = "data/day" ++ (if day < 10 then ('0' :) else id) s ++ ".txt"
     putStrLn $ "Day " ++ show day ++ " (" ++ path ++ "):"
     contents <- catchJust (guard . isDoesNotExistError) (Just <$> readFile path) (const $ pure Nothing)
