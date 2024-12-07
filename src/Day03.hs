@@ -1,23 +1,24 @@
 module Day03 (day03) where
 
-import Data.List (intercalate)
-import System.Process (readCreateProcess, shell)
+import qualified Control.Monad.Combinators as P
+import Parser (Parser)
+import qualified Parser as P
 
 day03 :: Maybe String -> IO ()
 day03 Nothing = error "input required"
 day03 (Just contents) = do
-    putStr =<< solve partA contents
-    putStr =<< solve partB contents
+    print $ sum $ map (uncurry (*)) $ parse partA contents
+    print $ sum $ map (uncurry (*)) $ parse partB contents
 
-solve :: [String] -> String -> IO String
-solve = readCreateProcess . shell . intercalate "|"
+parse :: Parser Maybe a -> (String -> a)
+parse p = maybe (error "no parse") fst . P.parse p
 
-partA, partB :: [String]
-partA =
-    [ "grep -oE 'mul\\([0-9]+,[0-9]+\\)'"
-    , "gawk 'match($0, /mul\\(([0-9]+),([0-9]+)\\)/, ary) {s += ary[1] * ary[2]} END {print s}'"
-    ]
-partB =
-    [ "grep -oE 'mul\\([0-9]+,[0-9]+\\)|do\\(\\)|don'\\''t\\(\\)'"
-    , "gawk 'match($0, /mul\\(([0-9]+),([0-9]+)\\)/, a) && !disabled {s += a[1] * a[2]} /do\\(/ {disabled = 0} /don/ {disabled = 1} END {print s}'"
-    ]
+mulParser :: Parser Maybe (Int, Int)
+mulParser = P.string "mul" *> P.between (P.char '(') (P.char ')') [(x, y) | x <- P.nat, _ <- P.char ',', y <- P.nat]
+
+partA, partB :: Parser Maybe [(Int, Int)]
+partA = P.many $ P.skipManyTill P.item mulParser
+partB = enabled
+  where
+    enabled = P.option [] $ P.skipManyTill P.item $ (P.string "don't()" *> disabled) P.<|> ((:) <$> mulParser <*> enabled)
+    disabled = P.option [] $ P.skipManyTill P.item (P.string "do()" *> enabled)
