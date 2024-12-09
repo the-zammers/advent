@@ -14,21 +14,25 @@ day08 (Just contents) = do
     print $ solve partB bounds nodes
 
 process :: [[Char]] -> (((Int, Int), (Int, Int)), [[(Int, Int)]])
-process grid = (getBounds grid, categories)
+process grid = (bounds, categories)
   where
+    bounds = getBounds grid
     categories = map (map fst) $ groupBy ((==) `on` snd) $ sortOn snd $ search isAlphaNum grid
 
 solve :: [Int] -> ((Int, Int), (Int, Int)) -> [[(Int, Int)]] -> Int
 solve placer bounds nodes = length $ nub $ filter (inRange bounds) $ concatMap getAntinodes nodes
   where
-    getAntinodes list = [(r1 + k * (r2 - r1), c1 + k * (c2 - c1)) | ((r1, c1) : ys) <- tails list, (r2, c2) <- ys, k <- placer]
+    getAntinodes list = [(r1 + k * (r2 - r1), c1 + k * (c2 - c1)) | ((r1, c1), (r2, c2)) <- pairs list, k <- placer]
 
 partA, partB :: [Int]
 partA = [-1, 2]
-partB = [-50 .. 50] -- just the width of the largest board I'm going to deal with for now
+partB = [-50 .. 50]
 
 getBounds :: [[a]] -> ((Int, Int), (Int, Int))
 getBounds grid = ((0, 0), (length grid - 1, maybe 0 length (listToMaybe grid) - 1))
 
 search :: (a -> Bool) -> [[a]] -> [((Int, Int), a)]
 search p xss = [((i, j), x) | (xs, i) <- zip xss [0 ..], (x, j) <- zip xs [0 ..], p x]
+
+pairs :: [a] -> [(a, a)]
+pairs xs = [(x, y) | (x : ys) <- tails xs, y <- ys]
