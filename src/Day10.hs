@@ -1,38 +1,42 @@
 module Day10 (day10) where
 
-import Data.Array
-import Data.Foldable
-import Data.Graph
-import Data.List
-import Data.Maybe
+import Data.Array ((!))
+import Data.Graph (Graph, Vertex)
+import qualified Data.Graph as G
 
 type Pos = (Int, Int)
-
-first (x, _, _) = x
+type Path = [(Vertex, Vertex)]
 
 day10 :: Maybe String -> IO ()
 day10 Nothing = error "input required"
 day10 (Just contents) = do
-    let processed = getEdges $ getIndices $ lines contents
-    mapM print processed
-    let (partA, nodeFromVertex, vertexFromKey) = graphFromEdges $ processed
-    let partA' = getTrails partA nodeFromVertex
-    print $ sum partA'
+    let (graph, nodeFromVertex, _) = G.graphFromEdges $ getEdges $ index2 $ lines contents
+    let paths = getTrails graph ((\(node, _, _) -> node) . nodeFromVertex)
+    print $ length $ filter (not . null) paths
+    print $ length $ concat paths
 
-    let partB = getPaths partA nodeFromVertex
-    print $ sum partB
-
-getIndices contents = [((r, c), x) | (r, xs) <- zip [0 ..] contents, (c, x) <- zip [0 ..] xs]
-
-getEdges nodes = [(nodeA, nodeA, filter (\x -> nodeA `connectsTo` x && x /= nodeA) nodes) | nodeA <- nodes]
+-- | Turn an indexed list into a graphFromEdges-style edgelist
+getEdges :: [(Pos, Char)] -> [(Char, Pos, [Pos])]
+getEdges nodes = [(height, pos, [pos' | (pos', height') <- nodes, pos `isAdjacent` pos', height `connectsTo` height']) | (pos, height) <- nodes]
   where
-    connectsTo ((r1, c1), x1) ((r2, c2), x2) = ((abs (r1 - r2) == 1 && c1 == c2) || (r1 == r2 && abs (c1 - c2) == 1)) && succ x1 == x2
-    xor a b = not (a && b) && (a || b)
+    isAdjacent (r, c) = flip elem [(r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)]
+    connectsTo x y = succ x == y
 
-getTrails graph nodeFromVertex = map (\vertex -> if snd (first $ nodeFromVertex vertex) == '0' then (length $ filter ((== '9') . snd . first . nodeFromVertex) $ reachable graph vertex) else -1) $ filter ((== '0') . snd . first . nodeFromVertex) $ indices graph
+-- | Calculate the list of paths between every trailhead-summit pair
+getTrails :: Graph -> (Vertex -> Char) -> [[Path]]
+getTrails graph nodeFromVertex = connections graph <$> trailheads <*> summits
+  where
+    trailheads = filter ((== '0') . nodeFromVertex) $ G.vertices graph
+    summits = filter ((== '9') . nodeFromVertex) $ G.vertices graph
 
-getPaths graph nodeFromVertex = [sum [length (connect start end graph) | end <- filter ((== '9') . snd . first . nodeFromVertex) (indices graph)] | start <- filter ((== '0') . snd . first . nodeFromVertex) (indices graph)]
+-- Utility functions
 
-connect x y g
-    | x == y = [[]]
-    | otherwise = [(x, t) : path | t <- g ! x, path <- connect t y g]
+-- | Convert a 2D nested list into a 1D indexed list
+index2 :: [[a]] -> [(Pos, a)]
+index2 contents = [((r, c), x) | (r, xs) <- zip [0 ..] contents, (c, x) <- zip [0 ..] xs]
+
+-- | Find all paths between a given pair of vertices (hangs on cycles)
+connections :: Graph -> Vertex -> Vertex -> [Path]
+connections graph start end
+    | start == end = [[]]
+    | otherwise = [(start, next) : fromNext | next <- graph ! start, fromNext <- connections graph next end]
