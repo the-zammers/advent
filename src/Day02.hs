@@ -1,6 +1,7 @@
 module Day02 (day02) where
 
 import Data.Ix (inRange)
+import Utils (allEqual, holes)
 
 type Report = [Level]
 type Level = Integer
@@ -17,12 +18,5 @@ partA = filter $ ((&&) <$> goodgap <*> samesigns) . diffs
   where
     goodgap = all $ inRange (1, 3) . abs
     samesigns = allEqual . fmap signum
-    diffs = zipWith (-) <*> tail
-partB = filter $ not . null . partA . removeOne
-
-removeOne :: [a] -> [[a]]
-removeOne xs = [[x | (x, j) <- zip xs [0 ..], i /= j] | (_, i) <- zip xs [0 :: Integer ..]]
-
-allEqual :: (Eq a) => [a] -> Bool
-allEqual [] = True
-allEqual (x : xs) = all (x ==) xs
+    diffs = zipWith (-) <*> (drop 1)
+partB = filter $ not . null . partA . map snd . holes

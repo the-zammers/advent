@@ -2,10 +2,13 @@
 
 module Day04 (day04) where
 
-import Data.List ((!?))
+import Utils ((!??))
 
 data Pos a = Pos a a
     deriving (Eq, Read, Show, Functor)
+
+fromPos :: Pos a -> (a, a)
+fromPos (Pos x y) = (x, y)
 
 instance Applicative Pos where
     pure x = Pos x x
@@ -46,7 +49,7 @@ partA grid =
         ]
   where
     check :: Pos Int -> (Pos Int, Pos Int, Pos Int, Pos Int) -> Bool
-    check p (a, b, c, d) = and $ zipWith ((==) . Just) "XMAS" $ (grid !) . (p +) <$> [a, b, c, d]
+    check p (a, b, c, d) = and $ zipWith ((==) . Just) "XMAS" $ (grid !??) . fromPos . (p +) <$> [a, b, c, d]
 
 partB :: [[Char]] -> Int
 partB grid =
@@ -54,15 +57,12 @@ partB grid =
         [ (r, c)
         | (xs, r) <- zip grid [1 ..]
         , (_, c) <- zip xs [1 ..]
-        , grid ! (Pos r c) == Just 'A'
+        , grid !?? (r, c) == Just 'A'
         , check (Pos r c) (Pos (-1) (-1), Pos (1) (1))
         , check (Pos r c) (Pos (-1) (1), Pos (1) (-1))
         ]
   where
     check :: Pos Int -> (Pos Int, Pos Int) -> Bool
-    check p (a, b) = match (grid ! (p + a), grid ! (p + b)) (Just 'M', Just 'S')
+    check p (a, b) = match (grid !?? (fromPos $ p + a), grid !?? (fromPos $ p + b)) (Just 'M', Just 'S')
     match :: (Eq a) => (a, a) -> (a, a) -> Bool
     match a (c, d) = a == (c, d) || a == (d, c)
-
-(!) :: [[a]] -> Pos Int -> Maybe a
-x ! (Pos r c) = (!? c) =<< (!? r) x

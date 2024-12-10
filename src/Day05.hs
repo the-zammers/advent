@@ -6,6 +6,7 @@ import qualified Data.List.Split as Split (splitOn)
 import qualified Data.Map.Strict as M
 import Data.Maybe (catMaybes, fromMaybe, listToMaybe)
 import qualified Data.Set as S
+import Utils (holesSet, splitAtFirst)
 
 type Rules a = M.Map a (S.Set a)
 
@@ -34,12 +35,4 @@ allValid :: (Ord a) => Rules a -> [a] -> Bool
 allValid rules = all (uncurry (valid rules) . second S.fromList) . catMaybes . map uncons . tails
 
 mySort :: (Ord a) => Rules a -> S.Set a -> [a]
-mySort rules = maybe [] (\(toUse, rest) -> toUse : mySort rules rest) . listToMaybe . filter (uncurry $ valid rules) . holes
-
-splitAtFirst :: (Eq a) => a -> [a] -> ([a], [a])
-splitAtFirst x = second (drop 1) . break (x ==)
-
-holes :: (Ord a) => S.Set a -> [(a, S.Set a)]
-holes set = case S.minView set of
-    Nothing -> []
-    Just (x, xs) -> (x, xs) : (fmap . second) (S.insert x) (holes xs)
+mySort rules = maybe [] (\(toUse, rest) -> toUse : mySort rules rest) . listToMaybe . filter (uncurry $ valid rules) . holesSet

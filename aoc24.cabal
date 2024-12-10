@@ -34,6 +34,7 @@ executable aoc24
 
     other-modules:
         Parser
+        Utils
         Day01
         Day02
         Day03

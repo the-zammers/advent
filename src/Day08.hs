@@ -3,8 +3,8 @@ module Day08 (day08) where
 import Data.Char (isAlphaNum)
 import Data.Function (on)
 import Data.Ix (inRange)
-import Data.List (groupBy, nub, sortOn, tails)
-import Data.Maybe (listToMaybe)
+import Data.List (groupBy, nub, sortOn)
+import Utils (getBounds, pairs, search)
 
 day08 :: Maybe String -> IO ()
 day08 Nothing = error "input required"
@@ -27,12 +27,3 @@ solve placer bounds nodes = length $ nub $ filter (inRange bounds) $ concatMap g
 partA, partB :: [Int]
 partA = [-1, 2]
 partB = [-50 .. 50]
-
-getBounds :: [[a]] -> ((Int, Int), (Int, Int))
-getBounds grid = ((0, 0), (length grid - 1, maybe 0 length (listToMaybe grid) - 1))
-
-search :: (a -> Bool) -> [[a]] -> [((Int, Int), a)]
-search p xss = [((i, j), x) | (xs, i) <- zip xss [0 ..], (x, j) <- zip xs [0 ..], p x]
-
-pairs :: [a] -> [(a, a)]
-pairs xs = [(x, y) | (x : ys) <- tails xs, y <- ys]

@@ -5,6 +5,7 @@ import Data.Ix (inRange)
 import Data.List (nub)
 import Data.Maybe (listToMaybe)
 import qualified Data.Set as Set
+import Utils (cyclicSucc, search)
 
 data Direction = North | East | South | West
     deriving (Eq, Ord, Bounded, Enum, Show)
@@ -31,8 +32,8 @@ day06 (Just contents) = do
 process :: [[Char]] -> ((Pos, Direction), Set.Set Pos, (Pos, Pos))
 process grid = ((guard, North), obstacles, ((0, 0), (height - 1, width - 1)))
   where
-    guard = maybe (error "no guard found") id $ listToMaybe $ search (== '^') grid
-    obstacles = Set.fromList $ search (== '#') grid
+    guard = maybe (error "no guard found") fst $ listToMaybe $ search (== '^') grid
+    obstacles = Set.fromList $ map fst $ search (== '#') grid
     height = length grid
     width = maybe 0 length $ listToMaybe grid
 
@@ -51,13 +52,3 @@ isCyclic bounds set (x : xs)
     | otherwise = isCyclic bounds set' xs
   where
     set' = Set.insert x set
-
--- Utility functions
-
-cyclicSucc :: (Eq a, Bounded a, Enum a) => a -> a
-cyclicSucc x
-    | x == maxBound = minBound
-    | otherwise = succ x
-
-search :: (a -> Bool) -> [[a]] -> [(Int, Int)]
-search p xss = [(i, j) | (xs, i) <- zip xss [0 ..], (x, j) <- zip xs [0 ..], p x]

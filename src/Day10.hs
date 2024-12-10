@@ -1,8 +1,8 @@
 module Day10 (day10) where
 
-import Data.Array ((!))
 import Data.Graph (Graph, Vertex)
 import qualified Data.Graph as G
+import Utils (graphConnections, index2)
 
 type Pos = (Int, Int)
 type Path = [(Vertex, Vertex)]
@@ -24,19 +24,7 @@ getEdges nodes = [(height, pos, [pos' | (pos', height') <- nodes, pos `isAdjacen
 
 -- | Calculate the list of paths between every trailhead-summit pair
 getTrails :: Graph -> (Vertex -> Char) -> [[Path]]
-getTrails graph nodeFromVertex = connections graph <$> trailheads <*> summits
+getTrails graph nodeFromVertex = graphConnections graph <$> trailheads <*> summits
   where
     trailheads = filter ((== '0') . nodeFromVertex) $ G.vertices graph
     summits = filter ((== '9') . nodeFromVertex) $ G.vertices graph
-
--- Utility functions
-
--- | Convert a 2D nested list into a 1D indexed list
-index2 :: [[a]] -> [(Pos, a)]
-index2 contents = [((r, c), x) | (r, xs) <- zip [0 ..] contents, (c, x) <- zip [0 ..] xs]
-
--- | Find all paths between a given pair of vertices (hangs on cycles)
-connections :: Graph -> Vertex -> Vertex -> [Path]
-connections graph start end
-    | start == end = [[]]
-    | otherwise = [(start, next) : fromNext | next <- graph ! start, fromNext <- connections graph next end]
