@@ -7,9 +7,8 @@ import Utils (graphConnections, index2)
 type Pos = (Int, Int)
 type Path = [(Vertex, Vertex)]
 
-day10 :: Maybe String -> IO ()
-day10 Nothing = error "input required"
-day10 (Just contents) = do
+day10 :: String -> IO ()
+day10 contents = do
     let (graph, nodeFromVertex, _) = G.graphFromEdges $ getEdges $ index2 $ lines contents
     let paths = getTrails graph ((\(node, _, _) -> node) . nodeFromVertex)
     print $ length $ filter (not . null) paths

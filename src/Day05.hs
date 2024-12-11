@@ -10,9 +10,8 @@ import Utils (holesSet, splitAtFirst)
 
 type Rules a = M.Map a (S.Set a)
 
-day05 :: Maybe String -> IO ()
-day05 Nothing = error "input required"
-day05 (Just contents) = do
+day05 :: String -> IO ()
+day05 contents = do
     let (rules, booklets) = process contents
     print $ getMiddles $ filter (allValid rules) booklets
     print $ getMiddles $ map (mySort rules . S.fromList) $ filter (not . allValid rules) booklets

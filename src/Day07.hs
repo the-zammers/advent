@@ -4,9 +4,8 @@ import Control.Monad (replicateM)
 import Data.Foldable (foldl')
 import Prelude hiding ((||))
 
-day07 :: Maybe String -> IO ()
-day07 Nothing = error "input required"
-day07 (Just contents) = do
+day07 :: String -> IO ()
+day07 contents = do
     let processed = process <$> lines contents
     print $ sum [goal | (goal, xs) <- processed, goal `elem` solve partA xs]
     print $ sum [goal | (goal, xs) <- processed, goal `elem` solve partB xs]

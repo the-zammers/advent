@@ -1,6 +1,5 @@
 module Day17 (day17) where
 
-day17 :: Maybe String -> IO ()
-day17 Nothing = error "input required"
-day17 (Just contents) = do
+day17 :: String -> IO ()
+day17 contents = do
     mapM_ putStrLn $ lines contents

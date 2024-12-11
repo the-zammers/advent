@@ -1,9 +1,5 @@
-{-# OPTIONS_GHC -Wno-unused-imports #-}
-
 module Main (main) where
 
-import Control.Exception (catchJust)
-import Control.Monad (guard)
 import Data.Maybe (fromMaybe, listToMaybe)
 import Day01 (day01)
 import Day02 (day02)
@@ -31,7 +27,6 @@ import Day23 (day23)
 import Day24 (day24)
 import Day25 (day25)
 import System.Environment (getArgs)
-import System.IO.Error (isDoesNotExistError)
 
 main :: IO ()
 main = mapM_ run =<< getArgs
@@ -41,11 +36,11 @@ run s = do
     let day = fromMaybe (error $ "invalid day: " ++ s) $ listToMaybe $ fst <$> reads @Integer s
     let path = "data/day" ++ (if day < 10 then ('0' :) else id) s ++ ".txt"
     putStrLn $ "Day " ++ show day ++ " (" ++ path ++ "):"
-    contents <- catchJust (guard . isDoesNotExistError) (Just <$> readFile path) (const $ pure Nothing)
+    contents <- readFile path
     getDay day contents
     putStrLn ""
 
-getDay :: Integer -> (Maybe String -> IO ())
+getDay :: Integer -> (String -> IO ())
 getDay = \case
     01 -> day01
     02 -> day02

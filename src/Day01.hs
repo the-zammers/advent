@@ -3,9 +3,8 @@ module Day01 (day01) where
 import Data.Bifunctor (bimap)
 import Data.List (sort)
 
-day01 :: Maybe String -> IO ()
-day01 Nothing = error "input required"
-day01 (Just contents) = do
+day01 :: String -> IO ()
+day01 contents = do
     let (l, r) = unzip $ map (both (read @Integer) . break (== ' ')) $ lines contents
     print $ sum $ zipWith difference (sort l) (sort r)
     print $ sum $ map (\i -> i * count i r) l

@@ -22,9 +22,8 @@ instance (Num a) => Num (Pos a) where
     signum = fmap signum
     fromInteger = pure . fromInteger
 
-day04 :: Maybe String -> IO ()
-day04 Nothing = error "input required"
-day04 (Just contents) = do
+day04 :: String -> IO ()
+day04 contents = do
     let grid = lines contents :: [[Char]]
     print $ partA grid
     print $ partB grid

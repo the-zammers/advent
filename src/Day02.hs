@@ -6,9 +6,8 @@ import Utils (allEqual, holes)
 type Report = [Level]
 type Level = Integer
 
-day02 :: Maybe String -> IO ()
-day02 Nothing = error "input required"
-day02 (Just contents) = do
+day02 :: String -> IO ()
+day02 contents = do
     let grid = map read . words <$> lines contents
     print $ length $ partA grid
     print $ length $ partB grid

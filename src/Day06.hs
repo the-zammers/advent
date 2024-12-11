@@ -18,9 +18,8 @@ step East = bimap id succ
 step South = bimap succ id
 step West = bimap id pred
 
-day06 :: Maybe String -> IO ()
-day06 Nothing = error "input required"
-day06 (Just contents) = do
+day06 :: String -> IO ()
+day06 contents = do
     let (guard, obstacles, bounds) = process $ lines contents
 
     let partA = nub $ takeWhile (inRange bounds) $ map fst $ run obstacles guard

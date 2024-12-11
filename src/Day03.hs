@@ -4,9 +4,8 @@ import qualified Control.Monad.Combinators as P
 import Parser (Parser)
 import qualified Parser as P
 
-day03 :: Maybe String -> IO ()
-day03 Nothing = error "input required"
-day03 (Just contents) = do
+day03 :: String -> IO ()
+day03 contents = do
     print $ sum $ map (uncurry (*)) $ parse partA contents
     print $ sum $ map (uncurry (*)) $ parse partB contents
 

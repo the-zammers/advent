@@ -6,9 +6,8 @@ import Data.Ix (inRange)
 import Data.List (groupBy, nub, sortOn)
 import Utils (getBounds, pairs, search)
 
-day08 :: Maybe String -> IO ()
-day08 Nothing = error "input required"
-day08 (Just contents) = do
+day08 :: String -> IO ()
+day08 contents = do
     let (bounds, nodes) = process $ lines contents
     print $ solve partA bounds nodes
     print $ solve partB bounds nodes
