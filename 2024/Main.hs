@@ -34,7 +34,7 @@ main = mapM_ run =<< getArgs
 run :: String -> IO ()
 run s = do
     let day = fromMaybe (error $ "invalid day: " ++ s) $ listToMaybe $ fst <$> reads @Integer s
-    let path = "data/day" ++ (if day < 10 then ('0' :) else id) s ++ ".txt"
+    let path = "data/2024/day" ++ (if day < 10 then ('0' :) else id) s ++ ".txt"
     putStrLn $ "Day " ++ show day ++ " (" ++ path ++ "):"
     contents <- readFile path
     getDay day contents

@@ -1,14 +1,11 @@
 cabal-version:      3.8
-name:               aoc24
+name:               advent
 version:            0.1.0.0
 
 data-dir: data
 
-executable aoc24
-    main-is:          Main.hs
-    hs-source-dirs:   src
+common flags
     default-language: Haskell2010
-
     ghc-options:
         -Wall
         -Wincomplete-uni-patterns
@@ -17,11 +14,15 @@ executable aoc24
         -Widentities
         -Wredundant-constraints
         -Wmissing-export-lists
-
     default-extensions:
         LambdaCase
         TypeApplications
         MonadComprehensions
+
+executable aoc24
+    import: flags
+    main-is:          Main.hs
+    hs-source-dirs:   2024
 
     build-depends:
         base ^>=4.19.2.0
@@ -33,30 +34,8 @@ executable aoc24
         , parser-combinators ^>=1.3.0
 
     other-modules:
-        Parser
-        Utils
-        Day01
-        Day02
-        Day03
-        Day04
-        Day05
-        Day06
-        Day07
-        Day08
-        Day09
-        Day10
-        Day11
-        Day12
-        Day13
-        Day14
-        Day15
-        Day16
-        Day17
-        Day18
-        Day19
-        Day20
-        Day21
-        Day22
-        Day23
-        Day24
-        Day25
+        , Parser, Utils
+        , Day01, Day02, Day03, Day04, Day05, Day06, Day07, Day08
+        , Day09, Day10, Day11, Day12, Day13, Day14, Day15, Day16
+        , Day17, Day18, Day19, Day20, Day21, Day22, Day23, Day24
+        , Day25
