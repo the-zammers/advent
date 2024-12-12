@@ -51,6 +51,12 @@ cyclicSucc x
     | x == maxBound = minBound
     | otherwise = succ x
 
+-- | pred modified to work on bounded enums to properly cycle
+cyclicPred :: (Eq a, Bounded a, Enum a) => a -> a
+cyclicPred x
+    | x == minBound = maxBound
+    | otherwise = pred x
+
 -- Containers
 
 -- | Like holes, but for sets
