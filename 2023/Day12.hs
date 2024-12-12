@@ -8,5 +8,5 @@ import Paths_advent (getDataFileName)
 
 day12 :: IO ()
 day12 = do
-  contents <- init . lines <$> (getDataFileName "day12a.txt" >>= readFile)
-  putStrLn $ unlines contents
+    contents <- lines <$> (getDataFileName "day12a.txt" >>= readFile)
+    putStrLn $ unlines contents
