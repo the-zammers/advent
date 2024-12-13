@@ -1,9 +1,18 @@
 {-# LANGUAGE DataKinds #-}
-{-# LANGUAGE FlexibleInstances #-}
 {-# LANGUAGE KindSignatures #-}
-{-# LANGUAGE ScopedTypeVariables #-}
 
-module Matrix where
+{- FOURMOLU_DISABLE -}
+module Matrix 
+    ( Vector, Matrix
+    , identity, vectorsToMatrix
+    , listToVector, listToMatrix
+    , vectorToList, matrixToList
+    , unSingletonV, unSingletonM
+    , matrixMult, matrixVectorMult
+    , printMatrix
+    , invert2x2
+    ) where
+{- FOURMOLU_ENABLE -}
 
 import Data.Array ((!))
 import qualified Data.Array as A

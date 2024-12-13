@@ -1,13 +1,9 @@
-{-# LANGUAGE ConstraintKinds #-}
-{-# LANGUAGE FlexibleInstances #-}
-{-# LANGUAGE MonadComprehensions #-}
-{-# LANGUAGE MultiParamTypeClasses #-}
-
 {- FOURMOLU_DISABLE -}
 module Parser 
     ( Parser, parse
     , StateM (runSM)
     , StateMonad (update, set, fetch)
+    , module Control.Monad.Combinators
     , item
     , first
     , chainl, chainr, chainl1, chainr1

@@ -8,8 +8,6 @@ common flags
     default-language: Haskell2010
     ghc-options:
         -Wall
-        -Wincomplete-uni-patterns
-        -Wincomplete-record-updates
         -Werror=missing-home-modules
         -Widentities
         -Wredundant-constraints
@@ -21,6 +19,11 @@ common flags
         GeneralizedNewtypeDeriving
         DeriveTraversable
         NumericUnderscores
+        TupleSections
+        ConstraintKinds
+        FlexibleInstances
+        MultiParamTypeClasses
+        ScopedTypeVariables
 
 executable aoc24
     import: flags
@@ -29,11 +32,8 @@ executable aoc24
 
     build-depends:
         base ^>=4.19.2.0
-        , split ^>=0.2.5
         , containers ^>=0.7
-        -- , vector ^>=0.13.2.0
         , array ^>=0.5.4.0
-        -- , process ^>=1.6.25.0
         , parser-combinators ^>=1.3.0
 
     other-modules:

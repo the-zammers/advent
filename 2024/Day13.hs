@@ -3,7 +3,6 @@
 module Day13 (day13) where
 
 import Control.Monad (guard, (<=<))
-import qualified Control.Monad.Combinators as P
 import Data.Maybe (mapMaybe)
 import Data.Ratio (denominator, numerator)
 import qualified Matrix as M

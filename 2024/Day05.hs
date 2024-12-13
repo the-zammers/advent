@@ -2,11 +2,11 @@ module Day05 (day05) where
 
 import Data.Bifunctor (second)
 import Data.List (tails, uncons)
-import qualified Data.List.Split as Split (splitOn)
+
 import qualified Data.Map.Strict as M
 import Data.Maybe (catMaybes, fromMaybe, listToMaybe)
 import qualified Data.Set as S
-import Utils (holesSet, splitAtFirst)
+import Utils (holesSet, splitAtFirst, splitOn)
 
 type Rules a = M.Map a (S.Set a)
 
@@ -19,7 +19,7 @@ day05 contents = do
 process :: String -> (Rules String, [[String]])
 process s =
     ( M.fromListWith (S.union) $ second S.singleton . splitAtFirst '|' <$> rules
-    , Split.splitOn "," <$> booklets
+    , splitOn (== ',') <$> booklets
     )
   where
     (rules, booklets) = splitAtFirst "" $ lines s

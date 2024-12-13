@@ -1,4 +1,15 @@
-module Utils where
+{- FOURMOLU_DISABLE -}
+module Utils
+    ( index2, (!??), search
+    , pairs
+    , getBounds
+    , allEqual
+    , splitOn, splitAtFirst
+    , cyclicSucc, cyclicPred
+    , holes, holesSet
+    , graphConnections
+    ) where
+{- FOURMOLU_ENABLE -}
 
 import Data.Array ((!))
 import Data.Bifunctor (second)
@@ -38,6 +49,14 @@ holes (x : xs) = (x, xs) : (map . fmap) (x :) (holes xs)
 allEqual :: (Eq a) => [a] -> Bool
 allEqual [] = True
 allEqual (x : xs) = all (x ==) xs
+
+-- | Like words, but with a generalized predicate
+splitOn :: (a -> Bool) -> [a] -> [[a]]
+splitOn p s = case dropWhile p s of
+    [] -> []
+    s' -> before : splitOn p after
+      where
+        (before, after) = break p s'
 
 -- | Like break, but with the removal of the breaking value
 splitAtFirst :: (Eq a) => a -> [a] -> ([a], [a])

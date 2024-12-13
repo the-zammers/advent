@@ -1,5 +1,3 @@
-{-# LANGUAGE TupleSections #-}
-
 module Day11 (day11) where
 
 import qualified Data.IntMap as M
