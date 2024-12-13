@@ -1,13 +1,14 @@
-{-# LANGUAGE DeriveFunctor #-}
-
 module Day13 (day13) where
 
 import qualified Control.Applicative.Combinators as P
+import Data.Maybe (fromJust, mapMaybe)
+import Data.Ratio (denominator, numerator)
 import qualified Parser as P
 
-type Pos = Vec2 Int
+type Crane = (Matr2 Rational, Vec2 Rational)
+
 data Vec2 a = Vec2 a a
-    deriving (Eq, Show, Functor)
+    deriving (Eq, Show, Functor, Foldable, Traversable)
 
 instance Applicative Vec2 where
     pure x = Vec2 x x
@@ -21,31 +22,48 @@ instance (Num a) => Num (Vec2 a) where
     signum = fmap signum
     fromInteger = pure . fromInteger
 
+data Matr2 a = Matr2 a a a a
+    deriving (Eq, Show, Functor)
+
 day13 :: String -> IO ()
 day13 contents = do
-    let processed = maybe (error "No parse") fst $ P.parse parse contents
-    print $ sum $ map getCost $ filter isValid $ map getLinearComb processed
-    print $ sum $ map getCost $ filter isValid $ map getLinearComb $ map partB processed
+    let cranes = maybe (error "No parse") fst $ P.parse parse contents
+    print $ sum $ mapMaybe (getCost . getLinearComb) $ cranes
+    print $ sum $ mapMaybe (getCost . getLinearComb) $ partB cranes
 
-parse :: P.Parser Maybe [(Pos, Pos, Pos)]
-parse = P.sepBy crane (P.string "\n")
+partB :: [Crane] -> [Crane]
+partB = map (\(x, p) -> (x, pure 10_000_000_000_000 + p))
+
+parse :: P.Parser Maybe [Crane]
+parse = P.sepBy crane (P.char '\n')
   where
-    crane = [(a, b, p) | a <- buttonA, b <- buttonB, p <- prize]
-    buttonA = [Vec2 x y | _ <- P.string "Button A: X+", x <- P.nat, _ <- P.string ", Y+", y <- P.nat, _ <- P.char '\n']
-    buttonB = [Vec2 x y | _ <- P.string "Button B: X+", x <- P.nat, _ <- P.string ", Y+", y <- P.nat, _ <- P.char '\n']
-    prize = [Vec2 x y | _ <- P.string "Prize: X=", x <- P.nat, _ <- P.string ", Y=", y <- P.nat, _ <- P.char '\n']
+    crane = [(vecsToMatr (a, b), p) | a <- buttonA, b <- buttonB, p <- prize]
+    buttonA = P.string "Button A: " *> vec2 <* P.char '\n'
+    buttonB = P.string "Button B: " *> vec2 <* P.char '\n'
+    prize = P.string "Prize: " *> vec2 <* P.char '\n'
+    vec2 = [Vec2 x y | x <- val 'X', _ <- P.string ", ", y <- val 'Y']
+    val c = P.char c *> P.choice [P.char '+', P.char '='] *> (fromIntegral <$> P.nat)
 
--- getLinearComb :: (Pos, Pos, Pos) -> (Double, Double)
-getLinearComb (Vec2 ux uy, Vec2 vx vy, Vec2 zx zy) = mult (invert2x2 matr2x2) vec2x1
+vecsToMatr :: (Vec2 a, Vec2 a) -> Matr2 a
+vecsToMatr (Vec2 x1 y1, Vec2 x2 y2) = Matr2 x1 x2 y1 y2
+
+invMatr2 :: (Eq a, Fractional a) => Matr2 a -> Maybe (Matr2 a)
+invMatr2 (Matr2 a b c d)
+    | det == 0 = Nothing
+    | otherwise = Just $ fmap (/ det) $ Matr2 d (-b) (-c) a
   where
-    matr2x2 :: [Rational]
-    matr2x2 = fmap fromIntegral [ux, vx, uy, vy]
-    vec2x1 = fmap fromIntegral [zx, zy]
-    invert2x2 [a, b, c, d] = fmap (/ (a * d - b * c)) [d, -b, -c, a]
-    mult [a, b, c, d] [x, y] = [a * x + b * y, c * x + d * y]
+    det = a * d - b * c
 
-isValid [x, y] = x == fromIntegral (round x) && y == fromIntegral (round y)
+multMatrVec :: (Num a) => Matr2 a -> Vec2 a -> Vec2 a
+multMatrVec (Matr2 a b c d) (Vec2 x y) = Vec2 (a * x + b * y) (c * x + d * y)
 
-getCost [x, y] = round x * 3 + round y * 1
+getLinearComb :: Crane -> Vec2 Rational
+getLinearComb (matr, goal) = multMatrVec (fromJust $ invMatr2 matr) goal
 
-partB (a, b, p) = (a, b, Vec2 10000000000000 10000000000000 + p)
+getCost :: Vec2 Rational -> Maybe Integer
+getCost v = (\(Vec2 x y) -> 3 * x + 1 * y) <$> traverse rationalAsInteger v
+
+rationalAsInteger :: Rational -> Maybe Integer
+rationalAsInteger x
+    | denominator x == 1 = Just $ numerator x
+    | otherwise = Nothing

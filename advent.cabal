@@ -18,6 +18,9 @@ common flags
         LambdaCase
         TypeApplications
         MonadComprehensions
+        GeneralizedNewtypeDeriving
+        DeriveTraversable
+        NumericUnderscores
 
 executable aoc24
     import: flags
