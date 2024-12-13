@@ -3,29 +3,31 @@ module Day12 (day12) where
 import qualified Data.Array.IArray as A
 import Data.Foldable (toList)
 import qualified Data.Graph as G
-import Data.List
-import Data.Maybe
-import Utils (cyclicPred, cyclicSucc, getBounds)
+import Data.Maybe (fromJust)
+import qualified Data.Set as S
+import Utils (getBounds)
 
 type Pos = (Int, Int)
+type Region = S.Set Pos
 data Direction = North | East | South | West
     deriving (Eq, Ord, Show, Enum, Bounded)
+
+getKey :: ((Char, [Direction]), Pos, [Pos]) -> Pos
+getKey (_, k, _) = k
 
 day12 :: String -> IO ()
 day12 contents = do
     let array = A.listArray (getBounds (lines contents)) $ concat $ lines contents
     let (graph, nodeFromVertex, vertexFromKey) = G.graphFromEdges $ getEdges $ array
-    let regions = map toList $ G.scc graph
+    let regions = map (S.map (getKey . nodeFromVertex) . S.fromList . toList) $ G.scc graph
 
-    let areas = map length regions
-    let perimeters = map (getPerim nodeFromVertex) regions
+    let areas = map S.size regions
+    let perimeters = map (getPerim nodeFromVertex vertexFromKey) regions
     -- mapM_ print regions
     print $ sum $ zipWith (*) areas perimeters
 
-    -- mapM_ (print . nodeFromVertex) $ G.vertices graph
-    -- let sides = map (getSides nodeFromVertex vertexFromKey . getMissingDirections nodeFromVertex) regions
-    -- mapM_ print $ sides
-    print "Part 2 as yet incomplete"
+    let sidecounts = map (sum . map (length . map length . flip contiguousSets [] . toList) . neighborSets) regions
+    print $ sum $ zipWith (*) areas sidecounts
 
 getEdges :: A.Array Pos Char -> [((Char, [Direction]), Pos, [Pos])]
 getEdges nodes = [((variety, snd (neighbors pos variety)), pos, fst (neighbors pos variety)) | (pos, variety) <- A.assocs nodes]
@@ -34,48 +36,23 @@ getEdges nodes = [((variety, snd (neighbors pos variety)), pos, fst (neighbors p
       where
         adjacents (r, c) = [((r - 1, c), North), ((r + 1, c), South), ((r, c + 1), East), ((r, c - 1), West)]
 
-getPerim :: (G.Vertex -> ((Char, [Direction]), Pos, [Pos])) -> [G.Vertex] -> Int
-getPerim nodeFromVertex vs = sum $ map countExternalSides vs
+getPerim :: (G.Vertex -> ((Char, [Direction]), Pos, [Pos])) -> (Pos -> Maybe G.Vertex) -> Region -> Int
+getPerim nodeFromVertex vertexFromKey vs = foldr ((+) . countExternalSides) 0 vs
   where
     countExternalSides v = 4 - length matchingNeighbors
       where
-        (_, _, matchingNeighbors) = nodeFromVertex v
+        (_, _, matchingNeighbors) = nodeFromVertex $ fromJust $ vertexFromKey v
 
-{-
-getMissingDirections nodeFromVertex vs = zip missingDirections nodes
+neighborSets :: Region -> [S.Set Pos]
+neighborSets region = getNeighbors <$> [(-1, 0), (1, 0), (0, -1), (0, 1)]
   where
-    (keys, nodes, neighbors) = unzip3 $ map nodeFromVertex vs
-    (variety, directions) = unzip keys
-    missingDirections = map ([North, South, East, West] \\) directions
+    getNeighbors (dr, dc) = S.difference (S.map (\(r, c) -> (r + dr, c + dc)) region) region
 
--- getSides :: [([Direction], Pos)] -> [Int]
-getSides _ _ [x@([North, South, East, West], _)] = (x, [4])
-getSides nodeFromVertex vertexFromKey plots = (first, startval : next False first startdir)
+contiguousSets :: [Pos] -> [[Pos]] -> [[Pos]]
+contiguousSets [] acc = acc
+contiguousSets (p : ps) acc = contiguousSets ps $ go acc
   where
-    first = fromJust $ find (not . null . fst) plots
-    (startval, startdir) = leastclockwisest $ fst first
-    next True this currdir
-        | this == first = []
-    next b this currdir
-        | length (fst this) == 1 && head (fst this) == currdir = 0 : next True (advance currdir this) currdir
-        | length (fst this) == 3 = 2 : next True (advance (back currdir) this) (back currdir)
-        | length (fst this) == 2 && currdir `elem` fst this && rot currdir `elem` fst this = 1 : next True (advance (rot currdir) this) (rot currdir)
-        | length (fst this) == 2 && currdir `elem` fst this && back currdir `elem` fst this = 0 : next True (advance currdir this) currdir
-        | length (fst this) == 2 && rot currdir `elem` fst this && back currdir `elem` fst this = 1 : next True (advance (rot' currdir) this) (rot' currdir)
-        | length (fst this) == 1 || length (fst this) == 0 = 1 : next True (advance (rot' currdir) this) (rot' currdir)
-        | otherwise = error $ show (b, this, currdir)
-    rot = cyclicSucc
-    rot' = cyclicPred
-    back = rot . rot
-    advance dir this = ([North, South, East, West] \\ dirs, pos)
-      where
-        ((_, dirs), _, _) = nodeFromVertex $ fromJust $ vertexFromKey pos
-        pos = get (rot dir) this
-        get North (dirs, (r, c)) = (r - 1, c)
-        get South (dirs, (r, c)) = (r + 1, c)
-        get East (dirs, (r, c)) = (r, c - 1)
-        get West (dirs, (r, c)) = (r, c + 1)
-    leastclockwisest [x] = (0, x)
-    leastclockwisest [x, y] = if x == back y then (0, x) else if x == cyclicSucc y then (1, y) else (1, x)
-    leastclockwisest [x, y, z] = (3, cyclicSucc $ head $ ([North, South, East, West] \\ [x, y, z]))
--}
+    go :: [[Pos]] -> [[Pos]]
+    go [] = [[p]]
+    go (x : xs) = if (any (isAdjacent p) x) then (p : x) : xs else x : go xs
+    isAdjacent (r1, c1) rc2 = rc2 `elem` [(r1 - 1, c1), (r1 + 1, c1), (r1, c1 - 1), (r1, c1 + 1)]
