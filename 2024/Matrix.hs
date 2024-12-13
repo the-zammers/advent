@@ -1,0 +1,115 @@
+{-# LANGUAGE DataKinds #-}
+{-# LANGUAGE FlexibleInstances #-}
+{-# LANGUAGE KindSignatures #-}
+{-# LANGUAGE ScopedTypeVariables #-}
+
+module Matrix where
+
+import Data.Array ((!))
+import qualified Data.Array as A
+import Data.Proxy (Proxy (Proxy))
+import GHC.TypeLits (natVal)
+import GHC.TypeNats (KnownNat, Nat)
+
+-- | Safe vector and matrix types
+data Vector (n :: Nat) a = Vector (Vec a)
+    deriving (Eq, Ord, Show, Functor, Foldable, Traversable)
+
+data Matrix (m :: Nat) (n :: Nat) a = Matrix (Matr a)
+    deriving (Eq, Ord, Show)
+
+-- | Unsafe underlying types
+type Vec a = A.Array Integer a
+
+type Matr a = A.Array (Integer, Integer) a
+
+instance forall n. (KnownNat n) => Applicative (Vector n) where
+    pure x = listToVector $ replicate (fromInteger n') x
+      where
+        n' = natVal (Proxy :: Proxy n)
+    (Vector fs) <*> (Vector xs) = listToVector $ zipWith ($) (A.elems fs) (A.elems xs)
+
+instance (KnownNat n, Num a) => Num (Vector n a) where
+    (+) = liftA2 (+)
+    (*) = liftA2 (*)
+    (-) = liftA2 (-)
+    abs = fmap abs
+    signum = fmap signum
+    fromInteger = pure . fromInteger
+
+-- | Creates an identity matrix
+identity :: forall n a. (KnownNat n, Num a) => Matrix n n a
+identity = Matrix $ A.array ((0, 0), (dim - 1, dim - 1)) [((i, j), diag i j) | i <- [0 .. dim - 1], j <- [0 .. dim - 1]]
+  where
+    dim = natVal (Proxy :: Proxy n)
+    diag x y = if x == y then 1 else 0
+
+-- | Creates an arbitrary matrix given a list of elements
+listToMatrix :: forall m n a. (KnownNat m, KnownNat n) => [a] -> Matrix m n a
+listToMatrix ls = Matrix $ A.listArray ((0, 0), (m' - 1, n' - 1)) ls
+  where
+    m' = natVal (Proxy :: Proxy m)
+    n' = natVal (Proxy :: Proxy n)
+
+-- | Creates an arbitrary vector given a list of elements
+listToVector :: forall n a. (KnownNat n) => [a] -> Vector n a
+listToVector ls = Vector $ A.listArray (0, n' - 1) ls
+  where
+    n' = natVal (Proxy :: Proxy n)
+
+-- | Converts a vector of column vectors to a matrix (slow)
+vectorsToMatrix :: forall m n a. (KnownNat m, KnownNat n) => Vector n (Vector m a) -> Matrix m n a
+vectorsToMatrix (Vector arr) = Matrix $ A.array ((0, 0), (m' - 1, n' - 1)) [((r, c), e) | (c, Vector arr2) <- A.assocs arr, (r, e) <- A.assocs arr2]
+  where
+    m' = natVal (Proxy :: Proxy m)
+    n' = natVal (Proxy :: Proxy n)
+
+matrixToList :: Matrix m n a -> [a]
+matrixToList (Matrix arr) = A.elems arr
+
+vectorToList :: Vector n a -> [a]
+vectorToList (Vector arr) = A.elems arr
+
+unSingletonM :: Matrix 1 1 a -> a
+unSingletonM (Matrix arr) = arr ! (0, 0)
+
+unSingletonV :: Vector 1 a -> a
+unSingletonV (Vector arr) = arr ! 0
+
+-- | Multiplies two matrices
+matrixMult :: forall m n o a. (KnownNat m, KnownNat o, Num a) => Matrix m n a -> Matrix n o a -> Matrix m o a
+matrixMult (Matrix a) (Matrix b) = Matrix $ A.array ((0, 0), (m' - 1, o' - 1)) [((i, j), sum $ zipWith (*) (getRow i a) (getCol j b)) | i <- [0 .. m' - 1], j <- [0 .. o' - 1]]
+  where
+    m' = natVal (Proxy :: Proxy m)
+    o' = natVal (Proxy :: Proxy o)
+
+-- | Multiples a matrix by a vector
+matrixVectorMult :: forall m n a. (KnownNat m, Num a) => Matrix m n a -> Vector n a -> Vector m a
+matrixVectorMult (Matrix a) (Vector v) = Vector $ A.array (0, m' - 1) [(i, sum $ zipWith (*) (getRow i a) (A.elems v)) | i <- [0 .. m' - 1]]
+  where
+    m' = natVal (Proxy :: Proxy m)
+
+-- | Prints a matrix
+printMatrix :: (Show a) => Matrix m n a -> IO ()
+printMatrix (Matrix arr) = mapM_ (putStrLn . unwords . map show) $ [[arr ! (i, j) | j <- [startc .. endc]] | i <- [startr .. endr]]
+  where
+    ((startr, startc), (endr, endc)) = A.bounds arr
+
+invert2x2 :: (Eq a, Fractional a) => Matrix 2 2 a -> Maybe (Matrix 2 2 a)
+invert2x2 (Matrix arr)
+    | det == 0 = Nothing
+    | otherwise = Just $ listToMatrix $ (/ det) <$> [d, -b, -c, a]
+  where
+    det = a * d - b * c
+    a = arr ! (0, 0)
+    b = arr ! (0, 1)
+    c = arr ! (1, 0)
+    d = arr ! (1, 1)
+
+-- | Gets all elements in a given row of a matrix
+getRow :: Integer -> Matr a -> [a]
+getRow n arr = map snd $ filter (\((a, _), _) -> a == n) $ A.assocs arr
+
+-- | Gets all elements in a given column of a matrix
+getCol :: Integer -> Matr a -> [a]
+getCol n arr = map snd $ filter (\((_, b), _) -> b == n) $ A.assocs arr
