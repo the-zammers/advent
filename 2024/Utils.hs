@@ -5,6 +5,7 @@ module Utils
     , getBounds
     , allEqual
     , splitOn, splitAtFirst
+    , minimumOn
     , cyclicSucc, cyclicPred
     , holes, holesSet
     , graphConnections
@@ -61,6 +62,18 @@ splitOn p s = case dropWhile p s of
 -- | Like break, but with the removal of the breaking value
 splitAtFirst :: (Eq a) => a -> [a] -> ([a], [a])
 splitAtFirst x = second (drop 1) . break (x ==)
+
+-- | Gets minimum of a list using a custom predicate, but only evaluates the predicate once per item
+minimumOn :: (Ord b) => (a -> b) -> [a] -> a
+minimumOn _ [] = error "cannot get minimum value of an empty list"
+minimumOn f (start : rest) = g start (f start) rest
+  where
+    g v _fv [] = v
+    g v fv (x : xs)
+        | fx < fv = g x fx xs
+        | otherwise = g v fv xs
+      where
+        fx = f x
 
 -- Other
 
