@@ -7,10 +7,13 @@ module Matrix
     , identity, vectorsToMatrix
     , listToVector, listToMatrix
     , vectorToList, matrixToList
-    , unSingletonV, unSingletonM
+    , unSingletonM
+    , unSingletonV, vectorToPair, vectorToTriple
+    , singletonV, pairToVector, tripleToVector
     , matrixMult, matrixVectorMult
     , printMatrix
-    , invert2x2
+    , invert2x2, det2x2
+    , dot
     ) where
 {- FOURMOLU_ENABLE -}
 
@@ -85,6 +88,21 @@ unSingletonM (Matrix arr) = arr ! (0, 0)
 unSingletonV :: Vector 1 a -> a
 unSingletonV (Vector arr) = arr ! 0
 
+vectorToPair :: Vector 2 a -> (a, a)
+vectorToPair (Vector arr) = (arr ! 0, arr ! 1)
+
+vectorToTriple :: Vector 3 a -> (a, a, a)
+vectorToTriple (Vector arr) = (arr ! 0, arr ! 1, arr ! 2)
+
+singletonV :: a -> Vector 1 a
+singletonV x = Vector $ A.array (0, 0) [(0, x)]
+
+pairToVector :: (a, a) -> Vector 2 a
+pairToVector (x, y) = Vector $ A.array (0, 0) [(0, x), (1, y)]
+
+tripleToVector :: (a, a, a) -> Vector 3 a
+tripleToVector (x, y, z) = Vector $ A.array (0, 0) [(0, x), (1, y), (2, z)]
+
 -- | Multiplies two matrices
 matrixMult :: forall m n o a. (KnownNat m, KnownNat o, Num a) => Matrix m n a -> Matrix n o a -> Matrix m o a
 matrixMult (Matrix a) (Matrix b) = Matrix $ A.array ((0, 0), (m' - 1, o' - 1)) [((i, j), sum $ zipWith (*) (getRow i a) (getCol j b)) | i <- [0 .. m' - 1], j <- [0 .. o' - 1]]
@@ -109,11 +127,22 @@ invert2x2 (Matrix arr)
     | det == 0 = Nothing
     | otherwise = Just $ listToMatrix $ (/ det) <$> [d, -b, -c, a]
   where
-    det = a * d - b * c
+    det = det2x2 (Matrix arr)
     a = arr ! (0, 0)
     b = arr ! (0, 1)
     c = arr ! (1, 0)
     d = arr ! (1, 1)
+
+det2x2 :: (Num a) => Matrix 2 2 a -> a
+det2x2 (Matrix arr) = a * d - b * c
+  where
+    a = arr ! (0, 0)
+    b = arr ! (0, 1)
+    c = arr ! (1, 0)
+    d = arr ! (1, 1)
+
+dot :: (Num a) => Vector n a -> Vector n a -> a
+dot (Vector arr1) (Vector arr2) = sum $ zipWith (*) (A.elems arr1) (A.elems arr2)
 
 -- | Gets all elements in a given row of a matrix
 getRow :: Integer -> Matr a -> [a]
