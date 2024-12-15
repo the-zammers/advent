@@ -26,8 +26,8 @@ index2 :: [[a]] -> [((Int, Int), a)]
 index2 contents = [((r, c), x) | (r, xs) <- zip [0 ..] contents, (c, x) <- zip [0 ..] xs]
 
 -- | Assuming a square grid, calculates the bounds of a 2D nested list
-getBounds :: [[a]] -> ((Int, Int), (Int, Int))
-getBounds grid = ((0, 0), (length grid - 1, maybe 0 length (listToMaybe grid) - 1))
+getBounds :: (Num n) => [[a]] -> ((n, n), (n, n))
+getBounds grid = ((0, 0), (genericLength grid - 1, maybe 0 genericLength (listToMaybe grid) - 1))
 
 -- | Like Data.List's find, but for 2D nested lists
 search :: (a -> Bool) -> [[a]] -> [((Int, Int), a)]
