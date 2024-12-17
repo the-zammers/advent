@@ -66,8 +66,8 @@ word = many letter
 ident :: (LegalParser m) => Parser m String
 ident = [x : xs | x <- lower, xs <- many alphanum]
 
-nat, int :: (LegalParser m) => Parser m Int
-nat = (digitToInt <$> digit) `chainl1` pure (\m n -> 10 * m + n)
+nat, int :: (LegalParser m, Integral i) => Parser m i
+nat = fmap fromIntegral $ (digitToInt <$> digit) `chainl1` pure (\m n -> 10 * m + n)
 int = [f n | f <- op, n <- nat]
   where
     op = option id [negate | _ <- char '-']
