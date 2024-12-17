@@ -65,15 +65,13 @@ splitAtFirst x = second (drop 1) . break (x ==)
 
 -- | Gets minimum of a list using a custom predicate, but only evaluates the predicate once per item
 minimumOn :: (Ord b) => (a -> b) -> [a] -> a
-minimumOn _ [] = error "cannot get minimum value of an empty list"
-minimumOn f (start : rest) = g start (f start) rest
+minimumOn f = go . fmap (\x -> (x, f x))
   where
-    g v _fv [] = v
-    g v fv (x : xs)
-        | fx < fv = g x fx xs
-        | otherwise = g v fv xs
-      where
-        fx = f x
+    go [] = error "cannot get minimum value of an empty list"
+    go (start : rest) = fst $ foldr (\x v -> lessOn x v) start rest
+    g v [] = v
+    g v (x : xs) = g (lessOn v x) xs
+    lessOn (x, fx) (y, fy) = if fx < fy then (x, fx) else (y, fy)
 
 -- Other
 
