@@ -22,7 +22,7 @@ import qualified Data.Set as S
 -- Utility functions on lists
 
 -- | Convert a 2D nested list into a 1D indexed list
-index2 :: [[a]] -> [((Int, Int), a)]
+index2 :: (Integral i) => [[a]] -> [((i, i), a)]
 index2 contents = [((r, c), x) | (r, xs) <- zip [0 ..] contents, (c, x) <- zip [0 ..] xs]
 
 -- | Assuming a square grid, calculates the bounds of a 2D nested list
@@ -30,7 +30,7 @@ getBounds :: (Num n) => [[a]] -> ((n, n), (n, n))
 getBounds grid = ((0, 0), (genericLength grid - 1, maybe 0 genericLength (listToMaybe grid) - 1))
 
 -- | Like Data.List's find, but for 2D nested lists
-search :: (a -> Bool) -> [[a]] -> [((Int, Int), a)]
+search :: (Integral i) => (a -> Bool) -> [[a]] -> [((i, i), a)]
 search p = filter (p . snd) . index2
 
 -- | Get all unique pairs of a list
@@ -65,13 +65,10 @@ splitAtFirst x = second (drop 1) . break (x ==)
 
 -- | Gets minimum of a list using a custom predicate, but only evaluates the predicate once per item
 minimumOn :: (Ord b) => (a -> b) -> [a] -> a
-minimumOn f = go . fmap (\x -> (x, f x))
+minimumOn _ [] = error "cannot get minimum value of an empty list"
+minimumOn f ls = fst . foldr1 (\x v -> minOn snd x v) . fmap (\x -> (x, f x)) $ ls
   where
-    go [] = error "cannot get minimum value of an empty list"
-    go (start : rest) = fst $ foldr (\x v -> lessOn x v) start rest
-    g v [] = v
-    g v (x : xs) = g (lessOn v x) xs
-    lessOn (x, fx) (y, fy) = if fx < fy then (x, fx) else (y, fy)
+    minOn p x y = if p x < p y then x else y
 
 -- Other
 

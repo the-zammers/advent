@@ -1,4 +1,10 @@
-module Pathing where
+module Pathing (
+    Distance,
+    Graph,
+    DistLookup,
+    genGraph,
+    dijkstra,
+) where
 
 -- based on @ddrake's haskell-dijkstra
 
@@ -7,57 +13,57 @@ import qualified Data.Set as S
 import Debug.Trace
 import Utils (minimumOn)
 
-data Distance = Dist Float | Infinity
+newtype Distance = Dist (Maybe Integer)
     deriving (Eq, Show)
 
 instance Ord Distance where
-    Infinity <= Infinity = True
-    Infinity <= Dist _ = False
-    Dist _ <= Infinity = True
-    Dist a <= Dist b = a <= b
+    (Dist Nothing) <= (Dist Nothing) = True
+    (Dist Nothing) <= (Dist (Just _)) = False
+    (Dist (Just _)) <= (Dist Nothing) = True
+    Dist (Just a) <= Dist (Just b) = a <= b
 
-dplus :: Distance -> Distance -> Distance
-dplus (Dist a) (Dist b) = Dist (a + b)
-dplus _ _ = Infinity
+instance Num Distance where
+    (Dist a) + (Dist b) = Dist (liftA2 (+) a b)
+    (Dist a) * (Dist b) = Dist (liftA2 (*) a b)
+    negate (Dist a) = Dist (fmap negate a)
+    abs (Dist a) = Dist (fmap abs a)
+    signum (Dist a) = Dist (fmap signum a)
+    fromInteger = Dist . pure . fromInteger
 
-data Edge a = Edge {node :: a, weight :: Distance} deriving (Eq, Ord, Show)
-type EdgeMap a = M.Map a Distance
-type Graph a = M.Map a (EdgeMap a)
-type DnodeList a = M.Map a (Distance, [a])
-type Dnode a = (a, (Distance, [a]))
+type Graph a = M.Map a (M.Map a Distance)
+type DistLookup a = M.Map a (Distance, [a])
 
--- Given a graph and a start node
-dijkstra :: (Ord a) => Graph a -> a -> DnodeList a
-dijkstra g start =
-    let dnodes = initD g start
-        seen = S.empty
-        queue = S.singleton start
-     in dijkstra' g dnodes seen queue
+data PathingState a = PathingState {dists :: DistLookup a, seen :: S.Set a, queue :: S.Set a}
 
--- Given a graph and a start node, construct an initial list of Dnodes
-initD :: (Eq a) => Graph a -> a -> DnodeList a
-initD g start = M.mapWithKey initDist g
+modState :: (DistLookup a -> DistLookup a) -> (S.Set a -> S.Set a) -> (S.Set a -> S.Set a) -> (PathingState a -> PathingState a)
+modState f1 f2 f3 (PathingState x1 x2 x3) = PathingState (f1 x1) (f2 x2) (f3 x3)
+
+genGraph :: (Ord node) => (node -> [(node, Distance)]) -> [node] -> Graph node
+genGraph getEdges nodes = M.fromList $ map (\node -> (node, M.fromList (getEdges node))) nodes
+
+dijkstra :: (Ord a) => Graph a -> a -> DistLookup a
+dijkstra g start = dists $ until (null . queue) (dijkstra' g) $ PathingState initDists initSeen initQueue
   where
-    initDist n _
-        | n == start = (Dist 0, [start])
-        | otherwise = (Infinity, [start])
+    initDists = M.insert start (0, []) $ (Dist Nothing, [start]) <$ g
+    initSeen = S.empty
+    initQueue = S.singleton start
 
-dijkstra' :: (Ord a) => Graph a -> DnodeList a -> S.Set a -> S.Set a -> DnodeList a
-dijkstra' g dnodes seen queue
-    | null queue = dnodes
-    | otherwise = disp $ dijkstra' g dnodes' seen' queue''
+dijkstra' :: (Ord a) => Graph a -> PathingState a -> PathingState a
+dijkstra' g state = foldr perConnected (markCurr state) connected
   where
-    disp = if False then trace ("recursing with " ++ show (S.size queue) ++ " on the queue, " ++ show (S.size seen) ++ " seen") else id
-    (c, cd) = minimumOn snd $ map (\n -> (n, fst $ dnodes M.! n)) $ S.toList queue
-    seen' = S.insert c seen
-    queue' = S.delete c queue
-    edges = g M.! c
-    cnodes = (M.keysSet edges)
-    (dnodes', queue'') = foldr (\n (list, todo) -> maybe (list, todo) (\dn -> (M.insert n dn list, S.insert n todo)) $ update (dnodes M.! n) (edges M.! n)) (dnodes, queue') cnodes
-    update (nd, p) wt =
-        case compare wt' nd of
-            LT -> Just (wt', [c])
-            EQ -> Just (wt', c : p)
-            GT -> Nothing
+    (curr, currdist) = minimumOn snd $ map (\n -> (n, fst $ dists state M.! n)) $ S.toList $ queue state
+    currEdges = g M.! curr
+
+    markCurr = modState id (S.insert curr) (S.delete curr)
+    connected = (M.keysSet currEdges) S.\\ (seen state)
+    perConnected node = maybe id (\new -> modState (M.insert node new) id (S.insert node)) updated
       where
-        wt' = cd `dplus` wt
+        (dist, preds) = dists state M.! node
+        proposed = currdist + currEdges M.! node
+        updated = case compare proposed dist of
+            LT -> Just (proposed, [curr])
+            EQ -> Just (proposed, curr : preds)
+            GT -> Nothing
+
+debugState :: PathingState a -> PathingState a
+debugState st@(PathingState _d s q) = trace ("recursing with " ++ show (S.size q) ++ " on the queue, " ++ show (S.size s) ++ " seen") st
