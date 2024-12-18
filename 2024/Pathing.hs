@@ -1,8 +1,9 @@
 module Pathing (
-    Distance,
+    Distance (..),
     Graph,
     DistLookup,
     genGraph,
+    distanceBetween,
     dijkstra,
 ) where
 
@@ -13,7 +14,7 @@ import qualified Data.Set as S
 import Debug.Trace
 import Utils (minimumOn)
 
-newtype Distance = Dist (Maybe Integer)
+newtype Distance = Dist {getDist :: Maybe Integer}
     deriving (Eq, Show)
 
 instance Ord Distance where
@@ -40,6 +41,9 @@ modState f1 f2 f3 (PathingState x1 x2 x3) = PathingState (f1 x1) (f2 x2) (f3 x3)
 
 genGraph :: (Ord node) => (node -> [(node, Distance)]) -> [node] -> Graph node
 genGraph getEdges nodes = M.fromList $ map (\node -> (node, M.fromList (getEdges node))) nodes
+
+distanceBetween :: (Ord a) => Graph a -> a -> a -> Maybe Integer
+distanceBetween graph start end = getDist $ fst $ dijkstra graph start M.! end
 
 dijkstra :: (Ord a) => Graph a -> a -> DistLookup a
 dijkstra g start = dists $ until (null . queue) (dijkstra' g) $ PathingState initDists initSeen initQueue

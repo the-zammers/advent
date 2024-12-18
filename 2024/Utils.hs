@@ -7,6 +7,7 @@ module Utils
     , splitOn, splitAtFirst
     , minimumOn
     , cyclicSucc, cyclicPred
+    , binarySearch
     , holes, holesSet
     , graphConnections
     ) where
@@ -83,6 +84,15 @@ cyclicPred :: (Eq a, Bounded a, Enum a) => a -> a
 cyclicPred x
     | x == minBound = maxBound
     | otherwise = pred x
+
+-- | Find least value in range [lo, hi] such that a monotonic predicate p holds
+binarySearch :: (Integral a) => (a -> Bool) -> (a, a) -> a
+binarySearch p (lo, hi)
+    | lo == hi = lo
+    | p mid = binarySearch p (lo, mid)
+    | otherwise = binarySearch p (mid + 1, hi)
+  where
+    mid = (lo + hi) `div` 2
 
 -- Containers
 
