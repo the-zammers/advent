@@ -39,8 +39,8 @@ pairs :: [a] -> [(a, a)]
 pairs xs = [(x, y) | (x : ys) <- tails xs, y <- ys]
 
 -- | Safe indexing into a 2D nested list
-(!??) :: [[a]] -> (Int, Int) -> Maybe a
-x !?? (r, c) = (!? c) =<< (!? r) x
+(!??) :: (Integral i) => [[a]] -> (i, i) -> Maybe a
+x !?? (r, c) = (!? (fromIntegral c)) =<< (!? (fromIntegral r)) x
 
 -- | Compute all the ways of removing a single element from a list
 holes :: [a] -> [(a, [a])]
