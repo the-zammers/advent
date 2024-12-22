@@ -8,6 +8,7 @@ module Utils
     , minimumOn
     , cyclicSucc, cyclicPred
     , binarySearch
+    , nTimes
     , holes, holesSet
     , graphConnections
     ) where
@@ -93,6 +94,11 @@ binarySearch p (lo, hi)
     | otherwise = binarySearch p (mid + 1, hi)
   where
     mid = (lo + hi) `div` 2
+
+nTimes :: Integer -> (a -> a) -> (a -> a)
+nTimes 0 _ = id
+nTimes 1 f = f
+nTimes n f = f . nTimes (n - 1) f
 
 -- Containers
 
