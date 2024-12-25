@@ -5,6 +5,7 @@ module Utils
     , getBounds
     , allEqual
     , splitOn, splitAtFirst
+    , chunksOf
     , minimumOn
     , cyclicSucc, cyclicPred
     , binarySearch
@@ -64,6 +65,12 @@ splitOn p s = case dropWhile p s of
 -- | Like break, but with the removal of the breaking value
 splitAtFirst :: (Eq a) => a -> [a] -> ([a], [a])
 splitAtFirst x = second (drop 1) . break (x ==)
+
+chunksOf :: Int -> [a] -> [[a]]
+chunksOf i xs = unfoldr go xs
+  where
+    go [] = Nothing
+    go rest = Just $ splitAt i rest
 
 -- | Gets minimum of a list using a custom predicate, but only evaluates the predicate once per item
 minimumOn :: (Ord b) => (a -> b) -> [a] -> a
