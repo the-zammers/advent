@@ -4,7 +4,7 @@ import Data.Char (isAlphaNum)
 import Data.Function (on)
 import Data.Ix (inRange)
 import Data.List (groupBy, nub, sortOn)
-import Utils (getBounds, pairs, search)
+import ListUtils (getBounds, pairs, search)
 
 day08 :: String -> IO ()
 day08 contents = do

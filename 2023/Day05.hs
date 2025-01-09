@@ -1,15 +1,14 @@
-module Day05 where
+module Day05 (day05) where
 
 import Data.Ix (inRange)
 import Data.List.Split (chunksOf, splitOn)
 import Data.Tuple (swap)
-import Paths_advent (getDataFileName)
 
 type Range = (Integer, Integer)
 
-day05 :: IO ()
-day05 = do
-    contents <- lines <$> (getDataFileName "day05.txt" >>= readFile)
+day05 :: String -> IO ()
+day05 input = do
+    let contents = lines input
     print $ solveA (getSeedsA contents) (format contents)
     print $ solveB (getSeedsB contents) (format contents)
 

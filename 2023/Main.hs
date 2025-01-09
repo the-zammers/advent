@@ -1,5 +1,6 @@
-module Main where
+module Main (main) where
 
+import Data.Maybe (fromMaybe, listToMaybe)
 import Day01 (day01)
 import Day02 (day02)
 import Day03 (day03)
@@ -26,35 +27,44 @@ import Day23 (day23)
 import Day24 (day24)
 import Day25 (day25)
 import System.Environment (getArgs)
-import Data.Char (isDigit)
 
 main :: IO ()
-main = do
-  args <- getArgs
-  case map (filter isDigit) args of
-    "01" : _ -> day01
-    "02" : _ -> day02
-    "03" : _ -> day03
-    "04" : _ -> day04
-    "05" : _ -> day05
-    "06" : _ -> day06
-    "07" : _ -> day07
-    "08" : _ -> day08
-    "09" : _ -> day09
-    "10" : _ -> day10
-    "11" : _ -> day11
-    "12" : _ -> day12
-    "13" : _ -> day13
-    "14" : _ -> day14
-    "15" : _ -> day15
-    "16" : _ -> day16
-    "17" : _ -> day17
-    "18" : _ -> day18
-    "19" : _ -> day19
-    "20" : _ -> day20
-    "21" : _ -> day21
-    "22" : _ -> day22
-    "23" : _ -> day23
-    "24" : _ -> day24
-    "25" : _ -> day25
-    _ -> error "None or invalid day number provided."
+main = mapM_ run =<< getArgs
+
+run :: String -> IO ()
+run s = do
+    let day = fromMaybe (error $ "invalid day: " ++ s) $ listToMaybe $ fst <$> reads @Integer s
+    let path = "data/2023/day" ++ (if day < 10 then ('0' :) else id) s ++ ".txt"
+    putStrLn $ "Day " ++ show day ++ " (" ++ path ++ "):"
+    contents <- readFile path
+    getDay day contents
+    putStrLn ""
+
+getDay :: Integer -> (String -> IO ())
+getDay = \case
+    01 -> day01
+    02 -> day02
+    03 -> day03
+    04 -> day04
+    05 -> day05
+    06 -> day06
+    07 -> day07
+    08 -> day08
+    09 -> day09
+    10 -> day10
+    11 -> day11
+    12 -> day12
+    13 -> day13
+    14 -> day14
+    15 -> day15
+    16 -> day16
+    17 -> day17
+    18 -> day18
+    19 -> day19
+    20 -> day20
+    21 -> day21
+    22 -> day22
+    23 -> day23
+    24 -> day24
+    25 -> day25
+    _ -> const (putStrLn "Not an enabled day")

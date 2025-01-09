@@ -1,15 +1,14 @@
-module Day08 where
+module Day08 (day08) where
 
 import Control.Arrow (second)
 import Data.Char (isAlphaNum)
 import Data.Maybe (fromJust)
-import Paths_advent (getDataFileName)
 
 type Node = (String, (String, String))
 
-day08 :: IO ()
-day08 = do
-    contents <- lines <$> (getDataFileName "day08.txt" >>= readFile)
+day08 :: String -> IO ()
+day08 input = do
+    let contents = lines input
     let instructions = formatInstructions $ contents
     let nodes = formatNodes $ contents
     let starts = formatStarts $ contents

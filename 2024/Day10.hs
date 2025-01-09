@@ -1,8 +1,9 @@
 module Day10 (day10) where
 
+import ContainerUtils (graphConnections)
 import Data.Graph (Graph, Vertex)
 import qualified Data.Graph as G
-import Utils (graphConnections, index2)
+import ListUtils (index2)
 
 type Pos = (Int, Int)
 type Path = [(Vertex, Vertex)]

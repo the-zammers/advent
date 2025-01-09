@@ -5,7 +5,7 @@ import Data.Foldable (toList)
 import qualified Data.Graph as G
 import Data.Maybe (fromJust)
 import qualified Data.Set as S
-import Utils (getBounds)
+import ListUtils (getBounds)
 
 type Pos = (Int, Int)
 type Region = S.Set Pos

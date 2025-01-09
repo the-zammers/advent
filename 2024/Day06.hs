@@ -5,7 +5,8 @@ import Data.Ix (inRange)
 import Data.List (nub)
 import Data.Maybe (listToMaybe)
 import qualified Data.Set as Set
-import Utils (cyclicSucc, search)
+import ListUtils (search)
+import Utils (cyclicSucc)
 
 data Direction = North | East | South | West
     deriving (Eq, Ord, Bounded, Enum, Show)

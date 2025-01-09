@@ -1,11 +1,10 @@
-module Day02 where
+module Day02 (day02) where
 
 import Data.List.Split (chunksOf, splitOneOf)
-import Paths_advent (getDataFileName)
 
-day02 :: IO ()
-day02 = do
-    contents <- lines <$> (getDataFileName "day02.txt" >>= readFile)
+day02 :: String -> IO ()
+day02 input = do
+    let contents = lines input
     let formatted = map format contents
     -- putStrLn $ unlines $ map show formatted
     print $ solveA formatted

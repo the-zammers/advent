@@ -1,15 +1,14 @@
-module Day04 where
+module Day04 (day04) where
 
 import Data.Bifunctor (first)
 import Data.List (inits, intersect)
 import Data.List.Split (splitOneOf)
-import Paths_advent (getDataFileName)
 
 type Card = ([Int], [Int])
 
-day04 :: IO ()
-day04 = do
-    contents <- lines <$> (getDataFileName "day04.txt" >>= readFile)
+day04 :: String -> IO ()
+day04 input = do
+    let contents = lines input
     let formatted = map format contents
     print $ solveA formatted
     print $ solveB formatted

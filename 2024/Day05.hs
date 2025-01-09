@@ -1,12 +1,12 @@
 module Day05 (day05) where
 
+import ContainerUtils (holesSet)
 import Data.Bifunctor (second)
 import Data.List (tails, uncons)
-
 import qualified Data.Map.Strict as M
 import Data.Maybe (catMaybes, fromMaybe, listToMaybe)
 import qualified Data.Set as S
-import Utils (holesSet, splitAtFirst, splitOn)
+import ListUtils (splitAtFirst, splitOn)
 
 type Rules a = M.Map a (S.Set a)
 

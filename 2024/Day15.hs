@@ -5,7 +5,7 @@ import qualified Data.Array as A
 import Data.Bifunctor (bimap)
 import Data.Foldable (foldl')
 import Data.Maybe (listToMaybe)
-import Utils (getBounds, search, splitAtFirst)
+import ListUtils (getBounds, search, splitAtFirst)
 
 data MapObject a = Box a | Wall | Empty
     deriving (Eq)

@@ -1,8 +1,6 @@
-module Day19 where
+module Day19 (day19) where
 
-import Paths_advent (getDataFileName)
-
-day19 :: IO ()
-day19 = do
-    contents <- lines <$> (getDataFileName "day19.txt" >>= readFile)
+day19 :: String -> IO ()
+day19 input = do
+    let contents = lines input
     putStrLn $ unlines contents

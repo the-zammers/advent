@@ -1,12 +1,11 @@
-module Day13 where
+module Day13 (day13) where
 
 import Data.List
 import Data.List.Split
-import Paths_advent (getDataFileName)
 
-day13 :: IO ()
-day13 = do
-    contents <- unlines . lines <$> (getDataFileName "day13.txt" >>= readFile)
+day13 :: String -> IO ()
+day13 input' = do
+    let contents = unlines $ lines input'
     let input = format contents
     print $ sum (map vertLine $ format contents) + 100 * sum (map horzLine $ format contents)
     print $ map vertLine input

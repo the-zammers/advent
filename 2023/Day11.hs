@@ -1,18 +1,17 @@
 {-# LANGUAGE TupleSections #-}
 
-module Day11 where
+module Day11 (day11) where
 
 import Control.Arrow ((***))
 import Data.Ix (Ix, inRange)
 import Data.List (elemIndices, tails)
 import Data.Tuple (swap)
-import Paths_advent (getDataFileName)
 
 type Galaxy = (Int, Int)
 
-day11 :: IO ()
-day11 = do
-    contents <- lines <$> (getDataFileName "day11.txt" >>= readFile)
+day11 :: String -> IO ()
+day11 input = do
+    let contents = lines input
     let gals = galaxyList contents
     let bnds = bounds contents
     let (ers, ecs) = empties gals bnds

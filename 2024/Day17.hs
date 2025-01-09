@@ -3,18 +3,17 @@ module Day17 (day17) where
 import qualified Data.Array.IArray as A
 import Data.Bifunctor (first, second)
 import Data.Bits ((.&.), (.<<.), (.>>.), (.^.))
-import Data.Functor.Identity (Identity, runIdentity)
 import Data.List ((!?))
 import qualified Data.Map as M
 import qualified Parser as P
-import qualified Parser as ST (StateM, fetch, runSM, update)
+import qualified State as ST (State, fetch, runState, update)
 
 -- | Overall state monad types
-type Simulation = ST.StateM Identity State
+type Simulation = ST.State SimState
 
-type State = (Registers, Program)
+type SimState = (Registers, Program)
 
-stateParser :: P.Parser Maybe State
+stateParser :: P.Parser Maybe SimState
 stateParser = [(regs, prog) | regs <- registersParser, _ <- P.char '\n', prog <- programParser]
 
 -- | Map of registers to their (unbounded) values
@@ -40,7 +39,7 @@ data Operand = Literal Integer | RegRef Char | Invalid
     deriving (Eq, Show)
 
 instruction :: P.Parser Maybe Instruction
-instruction = P.choice [litOpcode, oprOpcode, nullOpcode]
+instruction = P.asum [litOpcode, oprOpcode, nullOpcode]
   where
     opCode f ls = [f o v | Just o <- flip lookup ls <$> P.digit, _ <- P.char ',', v <- P.nat @_ @Integer]
     nullOpcode = opCode const [('4', Bxc)]
@@ -56,7 +55,7 @@ toOperand = maybe (error "cannot parse operand") id . (ops !?) . fromInteger
 day17 :: String -> IO ()
 day17 contents = do
     let state = maybe (error "no parse") fst $ P.parse stateParser contents
-    print $ fst $ runIdentity $ ST.runSM execute state
+    print $ fst $ ST.runState execute state
     print $ findQuine [2, 4, 1, 5, 7, 5, 0, 3, 4, 0, 1, 6, 5, 5, 3, 0]
 
 -- Jnz is not totally faithful: only works when jumping to a multiple of two
@@ -80,13 +79,13 @@ execute = do
 
 evalCombo :: (Integral i) => Operand -> Simulation i
 evalCombo (Literal x) = pure $ fromInteger x
-evalCombo (RegRef c) = do (regs, _) <- ST.fetch @_ @State; pure $ fromInteger $ regs M.! c
+evalCombo (RegRef c) = do (regs, _) <- ST.fetch @_ @SimState; pure $ fromInteger $ regs M.! c
 evalCombo Invalid = undefined
 
-modReg :: Char -> (Integer -> Integer) -> Simulation State
+modReg :: Char -> (Integer -> Integer) -> Simulation SimState
 modReg c f = ST.update (first $ M.adjust f c)
 
-modPointer :: (Integer -> Integer) -> Simulation State
+modPointer :: (Integer -> Integer) -> Simulation SimState
 modPointer f = ST.update (second $ \prog -> prog{pointer = f (pointer prog)})
 
 findQuine :: [Integer] -> Integer

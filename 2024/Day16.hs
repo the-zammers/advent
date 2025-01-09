@@ -5,8 +5,9 @@ import Data.Ix (inRange)
 import Data.List (nub)
 import qualified Data.Map.Strict as M
 import Data.Maybe (listToMaybe)
+import ListUtils (getBounds, minimumOn, search)
 import qualified Pathing as P
-import Utils (cyclicPred, cyclicSucc, getBounds, minimumOn, search)
+import Utils (cyclicPred, cyclicSucc)
 
 type Pos = (Integer, Integer)
 data Dir = North | East | South | West

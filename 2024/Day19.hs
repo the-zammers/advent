@@ -21,7 +21,7 @@ parser = [(ps, ts) | ps <- patterns, _ <- P.string "\n\n", ts <- towels]
     patterns = S.fromList <$> P.sepBy pattern (P.string ", ")
     towels = P.sepBy pattern (P.char '\n')
     pattern = P.some color
-    color = P.choice $ (\(a, b) -> P.char a >> pure b) <$> [('w', White), ('u', Blue), ('b', Black), ('r', Red), ('g', Green)]
+    color = P.asum $ (\(a, b) -> P.char a >> pure b) <$> [('w', White), ('u', Blue), ('b', Black), ('r', Red), ('g', Green)]
 
 isConstructible :: (Ord a) => S.Set [a] -> [a] -> Integer
 isConstructible patterns = snd . go M.empty

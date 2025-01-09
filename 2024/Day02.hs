@@ -1,7 +1,7 @@
 module Day02 (day02) where
 
 import Data.Ix (inRange)
-import Utils (allEqual, holes)
+import ListUtils (allEqual, holes)
 
 type Report = [Level]
 type Level = Integer

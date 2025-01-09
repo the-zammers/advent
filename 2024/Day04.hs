@@ -1,6 +1,6 @@
 module Day04 (day04) where
 
-import Utils ((!??))
+import ListUtils ((!??))
 
 data Pos a = Pos a a
     deriving (Eq, Read, Show, Functor)

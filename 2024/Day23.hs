@@ -4,7 +4,7 @@ import Data.Function
 import Data.List
 import qualified Data.Map as M
 import qualified Data.Set as S
-import Utils (splitAtFirst)
+import ListUtils (splitAtFirst)
 
 day23 :: String -> IO ()
 day23 contents = do

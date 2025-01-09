@@ -27,7 +27,7 @@ parser = [(M.fromList is, gs) | is <- P.sepBy input (P.char '\n'), _ <- P.string
   where
     input = [(x, val) | x <- name, _ <- P.string ": ", val <- bit]
     gate = [Gate which a b c | a <- name, _ <- P.char ' ', which <- gateType, _ <- P.char ' ', b <- name, _ <- P.string " -> ", c <- name]
-    name = P.count 3 P.item
+    name = P.replicateM 3 P.item
     bit = [True | _ <- P.char '1'] P.<|> [False | _ <- P.char '0']
     gateType = [And | _ <- P.string "AND"] P.<|> [Xor | _ <- P.string "XOR"] P.<|> [Or | _ <- P.string "OR"]
 

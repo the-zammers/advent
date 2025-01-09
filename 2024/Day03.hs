@@ -1,6 +1,5 @@
 module Day03 (day03) where
 
-import qualified Control.Monad.Combinators as P
 import Parser (Parser)
 import qualified Parser as P
 

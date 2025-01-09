@@ -2,7 +2,7 @@
 {-# LANGUAGE KindSignatures #-}
 
 {- FOURMOLU_DISABLE -}
-module Matrix 
+module LinAlg 
     ( Vector, Matrix
     , identity, vectorsToMatrix
     , listToVector, listToMatrix

@@ -5,7 +5,7 @@ module Day13 (day13) where
 import Control.Monad (guard, (<=<))
 import Data.Maybe (mapMaybe)
 import Data.Ratio (denominator, numerator)
-import qualified Matrix as M
+import qualified LinAlg as M
 import qualified Parser as P
 
 -- Each claw machine defines a 2x2 matrix with columns of the two
@@ -29,7 +29,7 @@ arcadeParser = P.sepBy claw (P.char '\n')
     buttonB = P.string "Button B: " *> vec2 <* P.char '\n'
     prize = P.string "Prize: " *> vec2 <* P.char '\n'
     vec2 = [M.listToVector [x, y] | x <- val 'X', _ <- P.string ", ", y <- val 'Y']
-    val c = P.char c *> P.choice [P.char '+', P.char '='] *> (fromIntegral <$> P.nat)
+    val c = P.char c *> P.asum [P.char '+', P.char '='] *> (fromIntegral <$> P.nat)
 
 -- Solve for x in Ax = v
 -- None of the input claw machines actually fail getting inverted (their determinants are all /=0) but just in case

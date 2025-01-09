@@ -1,0 +1,53 @@
+module State
+    ( StateM (runSM)
+    , State
+    , runState
+    , StateMonad (update, set, fetch)
+    ) where
+
+import Control.Applicative
+import Control.Monad (MonadPlus)
+import Data.Functor.Identity (Identity, runIdentity)
+
+newtype StateM m s a = StateM {runSM :: s -> m (a, s)}
+
+type State = StateM Identity
+
+runState :: State s a -> (s -> (a, s))
+runState s = runIdentity . runSM s
+
+class (Monad m) => StateMonad m s where
+    update :: (s -> s) -> m s
+    set :: s -> m s
+    fetch :: m s
+
+    set s = update (const s)
+    fetch = update id
+
+instance (Functor m) => Functor (StateM m s) where
+    fmap f m = StateM $ fmap (\(a, s) -> (f a, s)) . runSM m
+
+instance (Monad m) => Applicative (StateM m s) where
+    pure v = StateM $ \s -> pure (v, s)
+    mf <*> mx = StateM $ \s -> do
+        (f, s') <- runSM mf s
+        (x, s'') <- runSM mx s'
+        pure (f x, s'')
+    m *> k = m >>= \_ -> k
+
+instance (Monad m) => Monad (StateM m s) where
+    stm >>= f = StateM $ \s -> do
+        (v, s') <- runSM stm s
+        runSM (f v) s'
+
+instance (MonadFail m) => MonadFail (StateM m s) where
+    fail str = StateM $ \_ -> fail str
+
+instance (Monad m, Alternative m) => Alternative (StateM m s) where
+    empty = StateM $ \_ -> empty
+    StateM m <|> StateM n = StateM $ \s -> m s <|> n s
+
+instance (Monad m, Alternative m) => MonadPlus (StateM m s)
+
+instance (Monad m) => StateMonad (StateM m s) s where
+    update f = StateM $ \s -> pure (s, f s)

@@ -1,18 +1,18 @@
-module Pathing (
-    Distance (..),
-    Graph,
-    DistLookup,
-    genGraph,
-    distanceBetween,
-    dijkstra,
-) where
+module Pathing
+    ( Distance (..)
+    , Graph
+    , DistLookup
+    , genGraph
+    , distanceBetween
+    , dijkstra
+    ) where
 
 -- based on @ddrake's haskell-dijkstra
 
 import qualified Data.Map.Strict as M
 import qualified Data.Set as S
 import Debug.Trace
-import Utils (minimumOn)
+import ListUtils (minimumOn)
 
 newtype Distance = Dist {getDist :: Maybe Integer}
     deriving (Eq, Show)

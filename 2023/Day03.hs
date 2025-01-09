@@ -1,17 +1,16 @@
-module Day03 where
+module Day03 (day03) where
 
 import Data.Char (isDigit)
 import Data.List (group)
 import Data.Maybe (catMaybes)
 import Data.Vector ((!?))
 import qualified Data.Vector as V
-import Paths_advent (getDataFileName)
 
 type Schematic = V.Vector (V.Vector Int)
 
-day03 :: IO ()
-day03 = do
-    contents <- lines <$> (getDataFileName "day03.txt" >>= readFile)
+day03 :: String -> IO ()
+day03 input = do
+    let contents = lines input
     let formatted = format contents
     print $ solveA $ formatted
     print $ solveB $ formatted

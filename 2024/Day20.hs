@@ -4,7 +4,7 @@ module Day20 (day20) where
 
 import Data.List (find)
 import Data.Maybe (listToMaybe)
-import Utils (search, (!??))
+import ListUtils (search, (!??))
 
 type Pos = (Integer, Integer)
 

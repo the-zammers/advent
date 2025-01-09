@@ -1,8 +1,7 @@
-module Day10 where
+module Day10 (day10) where
 
 import Data.Array
 import Data.Maybe (fromJust)
-import Paths_advent (getDataFileName)
 
 data Tile = NS | WE | NE | NW | SW | SE | X deriving (Eq)
 
@@ -20,9 +19,9 @@ type Presketch = Array Coord2 (Maybe Tile)
 type Sketch = Array Coord2 Tile
 type Loop = Array Coord2 Bool
 
-day10 :: IO ()
-day10 = do
-    contents <- lines <$> (getDataFileName "day10.txt" >>= readFile)
+day10 :: String -> IO ()
+day10 input = do
+    let contents = lines input
     let formatted = format contents
     let origin = getOrigin formatted
     let cleaned = clean formatted origin

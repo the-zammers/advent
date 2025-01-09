@@ -1,7 +1,7 @@
 module Day25 (day25) where
 
 import Data.List (transpose)
-import Utils (splitOn)
+import ListUtils (splitOn)
 
 type Schematic = (Bool, [Int])
 

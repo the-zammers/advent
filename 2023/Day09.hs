@@ -1,13 +1,12 @@
-module Day09 where
+module Day09 (day09) where
 
 import Control.Arrow ((&&&))
-import Paths_advent (getDataFileName)
 
 type Point = (Integer, Integer)
 
-day09 :: IO ()
-day09 = do
-    contents <- lines <$> (getDataFileName "day09.txt" >>= readFile)
+day09 :: String -> IO ()
+day09 input = do
+    let contents = lines input
     print $ solve partA $ format contents -- 2098530125
     print $ solve partB $ format contents -- 1016
 

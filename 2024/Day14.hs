@@ -1,7 +1,7 @@
 module Day14 (day14) where
 
+import ListUtils (minimumOn)
 import qualified Parser as P
-import Utils (minimumOn)
 
 type Bounds = (Integer, Integer)
 type Pos = (Integer, Integer)

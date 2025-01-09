@@ -1,12 +1,11 @@
-module Day01 where
+module Day01 (day01) where
 
 import Data.Char (intToDigit, isDigit)
 import Data.List (findIndex, isPrefixOf)
-import Paths_advent (getDataFileName)
 
-day01 :: IO ()
-day01 = do
-    inputLines <- lines <$> (getDataFileName "day01.txt" >>= readFile)
+day01 :: String -> IO ()
+day01 input = do
+    let inputLines = lines input
     print $ sum $ map (solve . cleanA) $ inputLines
     print $ sum $ map (solve . cleanB) $ inputLines
 

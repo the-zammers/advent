@@ -1,10 +1,9 @@
-module Day07 where
+module Day07 (day07) where
 
 import Control.Arrow (second, (***))
 import Data.Function (on)
 import Data.List (elemIndex, group, maximumBy, partition, sort, sortBy)
 import Data.Maybe (fromJust)
-import Paths_advent (getDataFileName)
 
 data Card = Joker | Two | Three | Four | Five | Six | Seven | Eight | Nine | Ten | Jack | Queen | King | Ace
     deriving (Eq, Ord, Enum)
@@ -12,9 +11,9 @@ data Rank = Junk | Pair | TwoPair | Triplet | FullHouse | Quartet | Quintet
     deriving (Eq, Ord)
 type Hand = ([Card], Int)
 
-day07 :: IO ()
-day07 = do
-    contents <- lines <$> (getDataFileName "day07.txt" >>= readFile)
+day07 :: String -> IO ()
+day07 input = do
+    let contents = lines input
     print $ solve $ format partA $ contents
     print $ solve $ format partB $ contents
 
