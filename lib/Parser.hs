@@ -1,21 +1,22 @@
 {- FOURMOLU_DISABLE -}
 module Parser 
-    ( Parser, parse, item
+    ( Parser, parse, parseMaybe, item
     , Alternative ((<|>)), asum, empty, many, optional, some
     , between, option
     , manyTill, someTill, skipManyTill, skipSomeTill
     , endBy, endBy1, sepBy, sepBy1, sepEndBy, sepEndBy1
     , chainl, chainr, chainl1, chainr1
     , replicateM, replicateM_
+    , dict, dictWith
     , sat, char, string
-    , digit, lower, upper, letter, alphanum, word
+    , digit, lower, upper, letter, alphanum, word, whitespace
     , ident, nat, int
     ) where
 {- FOURMOLU_ENABLE -}
 
 import Control.Applicative (Alternative ((<|>)), asum, empty, many, optional, some)
 import Control.Monad (replicateM, replicateM_)
-import Data.Char (digitToInt, isAlphaNum, isDigit, isLetter, isLowerCase, isUpperCase)
+import Data.Char (digitToInt, isAlphaNum, isDigit, isLetter, isLowerCase, isSpace, isUpperCase)
 import State
 
 -- core
@@ -25,6 +26,14 @@ type LegalParser a = (Alternative a, Monad a, MonadFail a)
 
 parse :: Parser m a -> (String -> m (a, String))
 parse = runSM
+
+parseMaybe :: Parser Maybe a -> (String -> a)
+parseMaybe parser input = case runSM parser input of
+    Nothing -> error "parseMaybe : no parse"
+    Just (x, "") -> x
+    Just (_, y) -> error $ "parseMaybe : incomplete parse, \"" ++ y' ++ "\" remaining"
+      where
+        y' = case splitAt 20 y of (y'', "") -> y''; (y'', _) -> y'' ++ "..."
 
 item :: (LegalParser m) => Parser m Char
 item = [x | (x : _) <- update (drop 1)]
@@ -52,6 +61,12 @@ skipSomeTill x end = x *> skipManyTill x end
 
 option :: (Alternative m) => a -> m a -> m a
 option fallback x = x <|> pure fallback
+
+dict :: (Alternative m) => [(m a, b)] -> m b
+dict = asum . map (\(c, v) -> v <$ c)
+
+dictWith :: (Alternative m) => (a -> m a) -> [(a, b)] -> m b
+dictWith f = asum . map (\(c, v) -> v <$ f c)
 
 chainl, chainr :: (LegalParser m) => Parser m a -> Parser m (a -> a -> a) -> a -> Parser m a
 chainl1, chainr1 :: (LegalParser m) => Parser m a -> Parser m (a -> a -> a) -> Parser m a
@@ -83,13 +98,16 @@ letter, alphanum :: (LegalParser m) => Parser m Char
 letter = sat isLetter
 alphanum = sat isAlphaNum
 
+whitespace :: (LegalParser m) => Parser m Char
+whitespace = sat isSpace
+
 word :: (LegalParser m) => Parser m String
 word = many letter
 
 ident :: (LegalParser m) => Parser m String
 ident = [x : xs | x <- lower, xs <- many alphanum]
 
-nat, int :: (LegalParser m, Integral i) => Parser m i
+nat, int :: (Integral i, LegalParser m) => Parser m i
 nat = fmap fromIntegral $ (digitToInt <$> digit) `chainl1` pure (\m n -> 10 * m + n)
 int = [f n | f <- op, n <- nat]
   where

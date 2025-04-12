@@ -41,7 +41,7 @@ data Operand = Literal Integer | RegRef Char | Invalid
 instruction :: P.Parser Maybe Instruction
 instruction = P.asum [litOpcode, oprOpcode, nullOpcode]
   where
-    opCode f ls = [f o v | Just o <- flip lookup ls <$> P.digit, _ <- P.char ',', v <- P.nat @_ @Integer]
+    opCode f ls = [f o v | Just o <- flip lookup ls <$> P.digit, _ <- P.char ',', v <- P.nat @Integer]
     nullOpcode = opCode const [('4', Bxc)]
     litOpcode = opCode id [('1', Bxl), ('3', Jnz)]
     oprOpcode = opCode (\opr -> opr . toOperand) [('0', Adv), ('2', Bst), ('5', Out), ('6', Bdv), ('7', Cdv)]
@@ -86,7 +86,7 @@ modReg :: Char -> (Integer -> Integer) -> Simulation SimState
 modReg c f = ST.update (first $ M.adjust f c)
 
 modPointer :: (Integer -> Integer) -> Simulation SimState
-modPointer f = ST.update (second $ \prog -> prog{pointer = f (pointer prog)})
+modPointer f = ST.update (second $ \prog -> prog {pointer = f (pointer prog)})
 
 findQuine :: [Integer] -> Integer
 findQuine = minimum . foldr (\goal thusFar -> [curr + i | curr <- (.<<. 3) <$> thusFar, i <- [0 .. 7], wouldPrint curr i == goal]) [0]

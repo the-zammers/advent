@@ -1,5 +1,5 @@
 module State
-    ( StateM (runSM)
+    ( StateM (StateM, runSM)
     , State
     , runState
     , StateMonad (update, set, fetch)
@@ -43,11 +43,11 @@ instance (Monad m) => Monad (StateM m s) where
 instance (MonadFail m) => MonadFail (StateM m s) where
     fail str = StateM $ \_ -> fail str
 
-instance (Monad m, Alternative m) => Alternative (StateM m s) where
+instance (Alternative m, Monad m) => Alternative (StateM m s) where
     empty = StateM $ \_ -> empty
     StateM m <|> StateM n = StateM $ \s -> m s <|> n s
 
-instance (Monad m, Alternative m) => MonadPlus (StateM m s)
+instance (Alternative m, Monad m) => MonadPlus (StateM m s)
 
 instance (Monad m) => StateMonad (StateM m s) s where
     update f = StateM $ \s -> pure (s, f s)
