@@ -1,6 +1,6 @@
 #!/bin/bash
 
-year=2024
+year=2025
 day=${1:-1}
 printf -v padded "%02d" $day
 srcurl="https://adventofcode.com/$year/day/$day/input"

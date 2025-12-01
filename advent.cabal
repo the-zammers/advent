@@ -29,9 +29,24 @@ library
     build-depends:
         base ^>=4.19.2.0
         , containers ^>=0.7
-        , array ^>=0.5.4.0
+        , array ^>=0.5.8.0
     exposed-modules:
         Parser, State, ListUtils, ContainerUtils, Utils, LinAlg, Pathing
+
+executable aoc25
+    import: flags
+    main-is:          Main.hs
+    hs-source-dirs:   2025
+
+    build-depends:
+        base ^>=4.19.2.0
+        , containers ^>=0.7
+        , array ^>=0.5.8.0
+        , advent
+
+    other-modules:
+        , Day01, Day02, Day03, Day04, Day05, Day06
+        , Day07, Day08, Day09, Day10, Day11, Day12
 
 executable i18n
     import: flags
@@ -61,7 +76,7 @@ executable aoc24
     build-depends:
         base ^>=4.19.2.0
         , containers ^>=0.7
-        , array ^>=0.5.4.0
+        , array ^>=0.5.8.0
         , advent
 
     other-modules:
@@ -80,7 +95,7 @@ executable aoc23
     , split ^>=0.2.5
     , containers ^>=0.7
     , vector ^>=0.13.2.0
-    , array ^>=0.5.4.0
+    , array ^>=0.5.8.0
 
   other-modules:
     , Day01, Day02, Day03, Day04, Day05, Day06, Day07, Day08
@@ -96,7 +111,7 @@ executable aoc19
   build-depends:
     base ^>=4.19.2.0
     , containers ^>=0.7
-    , array ^>=0.5.4.0
+    , array ^>=0.5.8.0
     , advent
 
   other-modules:

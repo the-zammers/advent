@@ -1,3 +1,3 @@
 #!/bin/sh
 
-cabal run -v0 aoc24 -- "$@"
+cabal run -v0 aoc25 -- "$@"
