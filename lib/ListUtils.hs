@@ -10,6 +10,10 @@ module ListUtils
     , chunksOf
     , minimumOn
     , holes
+    , minimumMaybe
+    , maximumMaybe
+    , dropEnd
+    , dropUntil
     ) where
 
 import Data.List
@@ -67,9 +71,34 @@ chunksOf i xs = unfoldr go xs
     go [] = Nothing
     go rest = Just $ splitAt i rest
 
--- | Get minimum of a list using a custom predicate, but only evaluating the predicate once per item
-minimumOn :: (Ord b) => (a -> b) -> [a] -> a
+-- | Get minimum/maximum of a list using a custom predicate, but only evaluating the predicate once per item
+minimumOn, maximumOn :: (Ord b) => (a -> b) -> [a] -> a
 minimumOn _ [] = error "cannot get minimum value of an empty list"
 minimumOn f ls = fst . foldr1 (\x v -> minOn snd x v) . fmap (\x -> (x, f x)) $ ls
   where
     minOn p x y = if p x < p y then x else y
+maximumOn _ [] = error "cannot get maximum value of an empty list"
+maximumOn f ls = fst . foldr1 (\x v -> maxOn snd x v) . fmap (\x -> (x, f x)) $ ls
+  where
+    maxOn p x y = if p x > p y then x else y
+
+-- | Get the minimum/maximum of a list safely (returning Nothing if the list is empty)
+minimumMaybe, maximumMaybe :: (Foldable t, Ord a) => t a -> Maybe a
+minimumMaybe x = if null x then Nothing else Just (minimum x)
+maximumMaybe x = if null x then Nothing else Just (maximum x)
+
+-- | Like take and drop, but from the back of the list rather than the front
+takeEnd, dropEnd :: Int -> [a] -> [a]
+takeEnd i xs = foldl' (\b _ -> drop 1 b) xs (drop i xs)
+dropEnd i xs = zipWith const xs (drop i xs)
+
+-- | Like takeWhile and dropWhile, but also taking/dropping the matched value
+takeUntil, dropUntil :: (a -> Bool) -> [a] -> [a]
+takeUntil _ [] = []
+takeUntil p (x : xs)
+    | p x = x : []
+    | otherwise = x : takeUntil p xs
+dropUntil _ [] = []
+dropUntil p (x : xs)
+    | p x = xs
+    | otherwise = dropUntil p xs
