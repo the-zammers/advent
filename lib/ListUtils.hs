@@ -12,7 +12,6 @@ module ListUtils
     , holes
     ) where
 
-import Data.Bifunctor (second)
 import Data.List
 import Data.Maybe (listToMaybe)
 
@@ -56,7 +55,10 @@ splitOn p s = case dropWhile p s of
 
 -- | Like break, but with the removal of the breaking value
 splitAtFirst :: (Eq a) => a -> [a] -> ([a], [a])
-splitAtFirst x = second (drop 1) . break (x ==)
+splitAtFirst _ [] = ([], [])
+splitAtFirst c (x : xs')
+    | c == x = ([], xs')
+    | otherwise = let (ys, zs) = splitAtFirst c xs' in (x : ys, zs)
 
 -- | Like the split library's chunksOf function, but working naively on lists
 chunksOf :: Int -> [a] -> [[a]]
