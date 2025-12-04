@@ -3,16 +3,17 @@ module Utils
     , cyclicPred
     , binarySearch
     , nTimes
+    , untilStable
     ) where
 
 -- | succ modified to work on bounded enums to properly cycle
-cyclicSucc :: (Eq a, Bounded a, Enum a) => a -> a
+cyclicSucc :: (Bounded a, Enum a, Eq a) => a -> a
 cyclicSucc x
     | x == maxBound = minBound
     | otherwise = succ x
 
 -- | pred modified to work on bounded enums to properly cycle
-cyclicPred :: (Eq a, Bounded a, Enum a) => a -> a
+cyclicPred :: (Bounded a, Enum a, Eq a) => a -> a
 cyclicPred x
     | x == minBound = maxBound
     | otherwise = pred x
@@ -33,3 +34,8 @@ nTimes :: Integer -> (a -> a) -> (a -> a)
 nTimes 0 _ = id
 nTimes 1 f = f
 nTimes n f = f . nTimes (n - 1) f
+
+untilStable :: (Eq a) => (a -> a) -> (a -> a)
+untilStable f x = go x (f x)
+  where
+    go a a' = if a == a' then a else go a' (f a')
