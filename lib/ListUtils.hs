@@ -12,7 +12,9 @@ module ListUtils
     , holes
     , minimumMaybe
     , maximumMaybe
+    , takeEnd
     , dropEnd
+    , takeUntil
     , dropUntil
     ) where
 
