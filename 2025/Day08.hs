@@ -4,7 +4,7 @@ import Data.Bifunctor (bimap)
 import Data.List (find, scanl', sort, sortOn, (\\))
 import Data.Maybe (fromJust)
 import qualified Data.Set as S
-import ListUtils (splitAtFirst, takeEnd)
+import ListUtils (pairs, splitAtFirst, takeEnd)
 
 data Point a = Point {pointX :: a, pointY :: a, pointZ :: a}
     deriving (Eq, Functor, Ord, Show)
@@ -12,7 +12,7 @@ data Point a = Point {pointX :: a, pointY :: a, pointZ :: a}
 day08 :: String -> IO ()
 day08 contents = do
     let points = map (fmap (read @Integer) . uncurry3 Point . splitAtFirst2 ',') $ lines contents
-    let distancePairs = sortOn (uncurry metric) $ filter (uncurry (<)) $ (,) <$> points <*> points
+    let distancePairs = sortOn (uncurry metric) $ pairs points
     let connected = scanl' connect (map S.singleton points) distancePairs
     print $ product $ takeEnd 3 $ sort $ map S.size $ connected !! 1000
     print $ fromJust $ lookup 1 $ zip (map length connected) $ map (uncurry (*) . bimap pointX pointX) $ (undefined : distancePairs)
