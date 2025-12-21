@@ -7,7 +7,7 @@ module State
 
 import Control.Applicative
 import Control.Monad (MonadPlus)
-import Data.Functor.Identity (Identity, runIdentity)
+import Data.Functor.Identity (Identity (runIdentity))
 
 newtype StateM m s a = StateM {runSM :: s -> m (a, s)}
 
@@ -51,3 +51,13 @@ instance (Alternative m, Monad m) => MonadPlus (StateM m s)
 
 instance (Monad m) => StateMonad (StateM m s) s where
     update f = StateM $ \s -> pure (s, f s)
+
+{-
+instance (Alternative m, Monad m, MonadFail m) => IsString (StateM m String String) where
+    fromString "" = pure ""
+    fromString (x : xs) = do
+        (x' : _) <- update @(StateM m String) (drop 1)
+        guard $ x == x'
+        _ <- fromString @(StateM m String String) xs
+        pure $ x : xs
+        -}
