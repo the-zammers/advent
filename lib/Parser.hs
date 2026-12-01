@@ -1,6 +1,6 @@
 {- FOURMOLU_DISABLE -}
 module Parser 
-    ( Parser, parse, parseMaybe, item
+    ( Parser, parse, parseMaybe, item, eof
     , Alternative ((<|>)), asum, empty, many, optional, some
     , between, option
     , manyTill, someTill, skipManyTill, skipSomeTill
@@ -38,6 +38,9 @@ parseMaybe parser input = case runSM parser input of
 item :: (LegalParser m) => Parser m Char
 item = [x | (x : _) <- update (drop 1)]
 
+eof :: (LegalParser m) => Parser m ()
+eof = [() | rest <- fetch, rest == ""]
+
 -- combinators
 
 between :: (Applicative m) => m open -> m close -> m a -> m a
@@ -65,7 +68,7 @@ option fallback x = x <|> pure fallback
 dict :: (Alternative m) => [(m a, b)] -> m b
 dict = asum . map (\(c, v) -> v <$ c)
 
-dictWith :: (Alternative m) => (a -> m a) -> [(a, b)] -> m b
+dictWith :: (Alternative m) => (a -> m c) -> [(a, b)] -> m b
 dictWith f = asum . map (\(c, v) -> v <$ f c)
 
 chainl, chainr :: (LegalParser m) => Parser m a -> Parser m (a -> a -> a) -> a -> Parser m a

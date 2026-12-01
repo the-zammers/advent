@@ -10,18 +10,25 @@ common flags
         -Widentities
         -Wredundant-constraints
         -Wmissing-export-lists
+        -Wno-unused-top-binds
     default-extensions:
+        -- in GHC2024
         LambdaCase
         TypeApplications
-        MonadComprehensions
-        GeneralizedNewtypeDeriving
-        DeriveTraversable
         NumericUnderscores
         TupleSections
+        GeneralizedNewtypeDeriving
+        DeriveTraversable
         ConstraintKinds
         FlexibleInstances
         MultiParamTypeClasses
         ScopedTypeVariables
+        KindSignatures
+        GADTs
+
+        -- not in GHC2024
+        MonadComprehensions
+        TypeData
 
 library
     import: flags
@@ -32,6 +39,19 @@ library
         , array ^>=0.5.8.0
     exposed-modules:
         Parser, State, ListUtils, ContainerUtils, Utils, LinAlg, Pathing
+
+executable aoc26
+    import: flags
+    main-is: Main.hs
+    hs-source-dirs: 2026
+
+    build-depends:
+        base ^>=4.19.2.0
+        , advent
+
+    other-modules:
+        , Day01, Day02, Day03, Day04, Day05, Day06
+        , Day07, Day08, Day09, Day10, Day11, Day12
 
 executable aoc25
     import: flags
