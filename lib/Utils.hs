@@ -4,7 +4,11 @@ module Utils
     , binarySearch
     , nTimes
     , untilStable
+    , untilFailure
+    , ifM
     ) where
+
+import Data.Bool (bool)
 
 -- | succ modified to work on bounded enums to properly cycle
 cyclicSucc :: (Bounded a, Enum a, Eq a) => a -> a
@@ -27,9 +31,8 @@ binarySearch p (lo, hi)
   where
     mid = (lo + hi) `div` 2
 
-{- | Run a function n times, where n >= 0
-> nTimes n f = appEndo (stimesMonoid n (Endo f))
--}
+-- | Run a function n times, where n >= 0
+-- > nTimes n f = appEndo (stimesMonoid n (Endo f))
 nTimes :: Integer -> (a -> a) -> (a -> a)
 nTimes 0 _ = id
 nTimes 1 f = f
@@ -39,3 +42,9 @@ untilStable :: (Eq a) => (a -> a) -> (a -> a)
 untilStable f x = go x (f x)
   where
     go a a' = if a == a' then a else go a' (f a')
+
+untilFailure :: (a -> Maybe a) -> (a -> a)
+untilFailure f x = maybe x (untilFailure f) (f x)
+
+ifM :: (Monad m) => m Bool -> m a -> m a -> m a
+ifM p t f = bool f t =<< p

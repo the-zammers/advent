@@ -7,7 +7,7 @@ module Parser
     , endBy, endBy1, sepBy, sepBy1, sepEndBy, sepEndBy1
     , chainl, chainr, chainl1, chainr1
     , replicateM, replicateM_
-    , dict, dictWith
+    , dict, dictWith, dictNoBacktrack
     , sat, char, string
     , digit, lower, upper, letter, alphanum, word, whitespace
     , ident, nat, int
@@ -70,6 +70,11 @@ dict = asum . map (\(c, v) -> v <$ c)
 
 dictWith :: (Alternative m) => (a -> m c) -> [(a, b)] -> m b
 dictWith f = asum . map (\(c, v) -> v <$ f c)
+
+dictNoBacktrack :: (Alternative m, Eq a, Monad m) => [(a, b)] -> (m a -> m b)
+dictNoBacktrack assocs f = (\x -> liftMaybe $ lookup x assocs) =<< f
+  where
+    liftMaybe = maybe empty pure
 
 chainl, chainr :: (LegalParser m) => Parser m a -> Parser m (a -> a -> a) -> a -> Parser m a
 chainl1, chainr1 :: (LegalParser m) => Parser m a -> Parser m (a -> a -> a) -> Parser m a

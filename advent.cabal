@@ -14,11 +14,13 @@ common flags
     default-extensions:
         -- in GHC2024
         LambdaCase
+        EmptyCase
         TypeApplications
         NumericUnderscores
         TupleSections
         GeneralizedNewtypeDeriving
         DeriveTraversable
+        StandaloneDeriving
         ConstraintKinds
         FlexibleInstances
         MultiParamTypeClasses
@@ -29,6 +31,7 @@ common flags
         -- not in GHC2024
         MonadComprehensions
         TypeData
+        TypeFamilies
 
 library
     import: flags
@@ -38,7 +41,12 @@ library
         , containers ^>=0.7
         , array ^>=0.5.8.0
     exposed-modules:
-        Parser, State, ListUtils, ContainerUtils, Utils, LinAlg, Pathing
+        , Parser, State
+        , ListUtils, ContainerUtils, Utils
+        , LinAlg
+        , Pathing
+        , Finite, Finite.TypeLits
+        , Positive
 
 executable aoc26
     import: flags
@@ -47,6 +55,7 @@ executable aoc26
 
     build-depends:
         base ^>=4.19.2.0
+        , containers ^>=0.7
         , advent
 
     other-modules:

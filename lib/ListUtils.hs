@@ -9,6 +9,7 @@ module ListUtils
     , splitAtFirst
     , chunksOf
     , minimumOn
+    , maximumOn
     , holes
     , minimumMaybe
     , maximumMaybe
@@ -74,13 +75,11 @@ chunksOf i xs = unfoldr go xs
     go rest = Just $ splitAt i rest
 
 -- | Get minimum/maximum of a list using a custom predicate, but only evaluating the predicate once per item
-minimumOn, maximumOn :: (Ord b) => (a -> b) -> [a] -> a
-minimumOn _ [] = error "cannot get minimum value of an empty list"
-minimumOn f ls = fst . foldr1 (\x v -> minOn snd x v) . fmap (\x -> (x, f x)) $ ls
+minimumOn, maximumOn :: (Foldable f, Functor f, Ord b) => (a -> b) -> f a -> a
+minimumOn f = fst . foldr1 (\x v -> minOn snd x v) . fmap (\x -> (x, f x))
   where
     minOn p x y = if p x < p y then x else y
-maximumOn _ [] = error "cannot get maximum value of an empty list"
-maximumOn f ls = fst . foldr1 (\x v -> maxOn snd x v) . fmap (\x -> (x, f x)) $ ls
+maximumOn f = fst . foldr1 (\x v -> maxOn snd x v) . fmap (\x -> (x, f x))
   where
     maxOn p x y = if p x > p y then x else y
 

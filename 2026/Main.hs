@@ -1,7 +1,10 @@
+{-# LANGUAGE DataKinds #-}
+
 module Main (main) where
 
 import Control.Applicative (Alternative (..))
 import Data.List (intercalate)
+import Data.Proxy (Proxy (..))
 import Day01 (day01)
 import Day02 (day02)
 import Day03 (day03)
@@ -14,6 +17,8 @@ import Day09 (day09)
 import Day10 (day10)
 import Day11 (day11)
 import Day12 (day12)
+import qualified Finite as F
+import qualified Finite.TypeLits as F
 import Numeric.Natural
 import qualified Parser as P
 import System.Environment (getArgs)
@@ -26,55 +31,27 @@ pad n s = replicate (n - length s) '0' ++ s
 liftMaybe :: (Alternative f) => Maybe a -> f a
 liftMaybe = maybe empty pure
 
-{- finite numbers -}
-
-type data Nat = Z | S Nat
-data SNat (n :: Nat) where
-    SZ :: SNat Z
-    SS :: SNat n -> SNat (S n)
-
-data Fin (n :: Nat) where
-    FinZ :: Fin (S n)
-    FinS :: Fin n -> Fin (S n)
-data Vec (n :: Nat) a where
-    VecNil :: Vec Z a
-    (:>) :: a -> Vec n a -> Vec (S n) a
-infixr 5 :>
-
-index :: Fin n -> Vec n a -> a
-index FinZ (x :> _) = x
-index (FinS i) (_ :> xs) = index i xs
-
-finiteToNatural :: Fin n -> Natural
-finiteToNatural FinZ = 0
-finiteToNatural (FinS i) = 1 + finiteToNatural i
-
-naturalToFinite :: SNat n -> Natural -> Maybe (Fin n)
-naturalToFinite SZ _ = Nothing
-naturalToFinite (SS _) 0 = Just FinZ
-naturalToFinite (SS n) x = FinS <$> naturalToFinite n (x - 1)
-
 {- actual Advent of Code -}
 
-type Twelve = S (S (S (S (S (S (S (S (S (S (S (S Z)))))))))))
-type Day = Fin Twelve
-twelve :: SNat Twelve
-twelve = SS (SS (SS (SS (SS (SS (SS (SS (SS (SS (SS (SS SZ)))))))))))
-dayFunctions :: Vec Twelve (String -> IO ())
+type Twelve = F.ConvertNat 12
+type Day = F.Fin Twelve
+stwelve :: F.SNat Twelve
+stwelve = F.sing
+dayFunctions :: F.Vec Twelve (String -> IO ())
 dayFunctions =
     day01
-        :> day02
-        :> day03
-        :> day04
-        :> day05
-        :> day06
-        :> day07
-        :> day08
-        :> day09
-        :> day10
-        :> day11
-        :> day12
-        :> VecNil
+        F.:> day02
+        F.:> day03
+        F.:> day04
+        F.:> day05
+        F.:> day06
+        F.:> day07
+        F.:> day08
+        F.:> day09
+        F.:> day10
+        F.:> day11
+        F.:> day12
+        F.:> F.VecNil
 
 main :: IO ()
 main = mapM_ run =<< getArgs
@@ -85,7 +62,7 @@ run s =
         path = dayToPath 2026 day suffix
      in do
             putStrLn (dayToHeading day path)
-            index day dayFunctions =<< readFile path
+            (dayFunctions F.! day) =<< readFile path
             putStrLn ""
 
 parseFileToRun :: String -> (Day, Maybe String)
@@ -98,16 +75,18 @@ parseFileToRun s = case P.parse parser s of
     parser = [(x, y) | x <- day, y <- P.optional suffix]
     day = do
         n <- P.nat @Natural
-        liftMaybe $ if n == 0 then Nothing else naturalToFinite twelve (n - 1)
+        liftMaybe $ case n of
+            0 -> Nothing
+            _ -> F.naturalToFinite stwelve (n - 1)
     suffix = P.char '-' *> P.many P.item
 
 dayToPath :: Integer -> Day -> Maybe String -> String
 dayToPath year day suffix =
-    let day' = "day" ++ pad 2 (show (1 + finiteToNatural day))
+    let day' = "day" ++ pad 2 (show (1 + F.finiteToNatural day))
         end = case suffix of
             Nothing -> [day' ++ ".txt"]
             Just suffix' -> [day', suffix' ++ ".txt"]
      in intercalate "/" $ "data" : show year : end
 
 dayToHeading :: Day -> String -> String
-dayToHeading day path = "Day " ++ show (1 + finiteToNatural day) ++ " (" ++ path ++ "):"
+dayToHeading day path = "Day " ++ show (1 + F.finiteToNatural day) ++ " (" ++ path ++ "):"
