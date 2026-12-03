@@ -61,8 +61,8 @@ day17 contents = do
 -- Jnz is not totally faithful: only works when jumping to a multiple of two
 execute :: Simulation [Integer]
 execute = do
-    (regs, prog) <- ST.fetch
-    case (instructs prog) A.!? (pointer prog) of
+    (regs, prog) <- ST.fetch @_ @SimState
+    case prog.instructs A.!? prog.pointer of
         Just (Bxc) -> modReg 'B' (.^. (regs M.! 'C')) >> advance
         Just (Bxl x) -> modReg 'B' (.^. x) >> advance
         Just (Jnz x)
@@ -86,7 +86,7 @@ modReg :: Char -> (Integer -> Integer) -> Simulation SimState
 modReg c f = ST.update (first $ M.adjust f c)
 
 modPointer :: (Integer -> Integer) -> Simulation SimState
-modPointer f = ST.update (second $ \prog -> prog {pointer = f (pointer prog)})
+modPointer f = ST.update (second $ \prog -> prog {pointer = f prog.pointer})
 
 findQuine :: [Integer] -> Integer
 findQuine = minimum . foldr (\goal thusFar -> [curr + i | curr <- (.<<. 3) <$> thusFar, i <- [0 .. 7], wouldPrint curr i == goal]) [0]

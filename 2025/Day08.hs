@@ -15,7 +15,7 @@ day08 contents = do
     let distancePairs = sortOn (uncurry metric) $ pairs points
     let connected = scanl' connect (map S.singleton points) distancePairs
     print $ product $ takeEnd 3 $ sort $ map S.size $ connected !! 1000
-    print $ fromJust $ lookup 1 $ zip (map length connected) $ map (uncurry (*) . bimap pointX pointX) $ (undefined : distancePairs)
+    print $ fromJust $ lookup 1 $ zip (map length connected) $ map (uncurry (*) . bimap (.pointX) (.pointX)) $ (undefined : distancePairs)
 
 connect :: (Ord a) => [S.Set a] -> (a, a) -> [S.Set a]
 connect circuits (p, q) =

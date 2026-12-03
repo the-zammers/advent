@@ -9,10 +9,12 @@ module Pathing
 
 -- based on @ddrake's haskell-dijkstra
 
+import Data.List (minimumBy)
+import Data.Ord (comparing)
+import Debug.Trace
+
 import qualified Data.Map.Strict as M
 import qualified Data.Set as S
-import Debug.Trace
-import ListUtils (minimumOn)
 
 newtype Distance = Dist {getDist :: Maybe Integer}
     deriving (Eq, Show)
@@ -43,10 +45,10 @@ genGraph :: (Ord node) => (node -> [(node, Distance)]) -> [node] -> Graph node
 genGraph getEdges nodes = M.fromList $ map (\node -> (node, M.fromList (getEdges node))) nodes
 
 distanceBetween :: (Ord a) => Graph a -> a -> a -> Maybe Integer
-distanceBetween graph start end = getDist $ fst $ dijkstra graph start M.! end
+distanceBetween graph start end = (.getDist) $ fst $ dijkstra graph start M.! end
 
 dijkstra :: (Ord a) => Graph a -> a -> DistLookup a
-dijkstra g start = dists $ until (null . queue) (dijkstra' g) $ PathingState initDists initSeen initQueue
+dijkstra g start = (.dists) $ until (null . (.queue)) (dijkstra' g) $ PathingState initDists initSeen initQueue
   where
     initDists = M.insert start (0, []) $ (Dist Nothing, [start]) <$ g
     initSeen = S.empty
@@ -55,14 +57,14 @@ dijkstra g start = dists $ until (null . queue) (dijkstra' g) $ PathingState ini
 dijkstra' :: (Ord a) => Graph a -> PathingState a -> PathingState a
 dijkstra' g state = foldr perConnected (markCurr state) connected
   where
-    (curr, currdist) = minimumOn snd $ map (\n -> (n, fst $ dists state M.! n)) $ S.toList $ queue state
+    (curr, currdist) = minimumBy (comparing snd) $ map (\n -> (n, fst $ state.dists M.! n)) $ S.toList state.queue
     currEdges = g M.! curr
 
     markCurr = modState id (S.insert curr) (S.delete curr)
-    connected = (M.keysSet currEdges) S.\\ (seen state)
+    connected = (M.keysSet currEdges) S.\\ state.seen
     perConnected node = maybe id (\new -> modState (M.insert node new) id (S.insert node)) updated
       where
-        (dist, preds) = dists state M.! node
+        (dist, preds) = state.dists M.! node
         proposed = currdist + currEdges M.! node
         updated = case compare proposed dist of
             LT -> Just (proposed, [curr])

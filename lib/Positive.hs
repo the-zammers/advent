@@ -5,14 +5,16 @@ module Positive
     , minusPositiveMaybe
     , takeNonEmpty
     , splitAtNonEmpty
+    , lengthNonEmpty
     ) where
 
 import Data.Bifunctor (bimap)
 import Data.Ix (Ix)
-import Data.List (genericSplitAt, genericTake)
-import qualified Data.List.NonEmpty as NE
+import Data.List (genericLength, genericSplitAt, genericTake)
 import Numeric.Natural
 import Text.Printf (PrintfArg (..))
+
+import qualified Data.List.NonEmpty as NE
 
 -- data constructor is not exported
 newtype Positive = Positive Natural
@@ -81,3 +83,6 @@ splitAtNonEmpty :: Positive -> NE.NonEmpty a -> (NE.NonEmpty a, [a])
 splitAtNonEmpty (Positive n) (x NE.:| xs) =
     let (as, bs) = genericSplitAt n xs
      in (x NE.:| as, bs)
+
+lengthNonEmpty :: NE.NonEmpty a -> Positive
+lengthNonEmpty (_ NE.:| xs) = Positive (genericLength xs)

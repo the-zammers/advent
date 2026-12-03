@@ -1,3 +1,6 @@
+-- for runSM specifically
+{-# LANGUAGE FieldSelectors #-}
+
 module State
     ( StateM (StateM, runSM)
     , State

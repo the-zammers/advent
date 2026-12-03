@@ -2,9 +2,7 @@
 
 module Main (main) where
 
-import Control.Applicative (Alternative (..))
 import Data.List (intercalate)
-import Data.Proxy (Proxy (..))
 import Day01 (day01)
 import Day02 (day02)
 import Day03 (day03)
@@ -17,19 +15,18 @@ import Day09 (day09)
 import Day10 (day10)
 import Day11 (day11)
 import Day12 (day12)
+import Numeric.Natural
+import System.Environment (getArgs)
+import Utils (liftMaybe)
+
 import qualified Finite as F
 import qualified Finite.TypeLits as F
-import Numeric.Natural
 import qualified Parser as P
-import System.Environment (getArgs)
 
 {- helpers -}
 
 pad :: Int -> String -> String
 pad n s = replicate (n - length s) '0' ++ s
-
-liftMaybe :: (Alternative f) => Maybe a -> f a
-liftMaybe = maybe empty pure
 
 {- actual Advent of Code -}
 

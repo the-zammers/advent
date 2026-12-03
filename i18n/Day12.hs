@@ -24,7 +24,7 @@ day12 :: String -> IO ()
 day12 input = print $ product $ map getMiddleWith [englishCompare, swedishCompare, dutchCompare]
   where
     book = maybe (error "no parse") fst . P.parse parser $ input
-    getMiddleWith comp = getNumber $ (sortBy (comp `on` getName) book) !! (length book `div` 2)
+    getMiddleWith comp = (.getNumber) $ (sortBy (comp `on` (.getName)) book) !! (length book `div` 2)
 
 parser :: P.Parser Maybe [Person]
 parser = P.sepBy line (P.char '\n')

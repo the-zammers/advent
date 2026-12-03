@@ -22,7 +22,7 @@ module ListUtils
 import Data.List
 import Data.Maybe (listToMaybe)
 
--- | Convert a 2D nested list into a 1D indexed list
+-- | Convert a 2D nested list into a 1D indexed (ascending) list
 index2 :: (Integral i) => [[a]] -> [((i, i), a)]
 index2 contents = [((r, c), x) | (r, xs) <- zip [0 ..] contents, (c, x) <- zip [0 ..] xs]
 

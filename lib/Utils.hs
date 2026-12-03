@@ -6,8 +6,10 @@ module Utils
     , untilStable
     , untilFailure
     , ifM
+    , liftMaybe
     ) where
 
+import Control.Applicative (Alternative (..))
 import Data.Bool (bool)
 
 -- | succ modified to work on bounded enums to properly cycle
@@ -48,3 +50,6 @@ untilFailure f x = maybe x (untilFailure f) (f x)
 
 ifM :: (Monad m) => m Bool -> m a -> m a -> m a
 ifM p t f = bool f t =<< p
+
+liftMaybe :: (Alternative f) => Maybe a -> f a
+liftMaybe = maybe empty pure

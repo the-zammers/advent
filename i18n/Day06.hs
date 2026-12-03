@@ -31,4 +31,4 @@ ungarble n = zipWith id (cycle (replicate (n - 1) id ++ [fixOne]))
 makeSolver :: [T.Text] -> (Clue -> Maybe Int)
 makeSolver dict clue = succ <$> findIndex fits dict
   where
-    fits word = T.length word == len clue && uncurry ((==) . T.index word) (hint clue)
+    fits word = T.length word == clue.len && uncurry ((==) . T.index word) clue.hint

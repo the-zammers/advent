@@ -1,6 +1,6 @@
 {- FOURMOLU_DISABLE -}
 module Parser 
-    ( Parser, parse, parseMaybe, item, eof
+    ( Parser, parse, parseMaybe, item, complete, eof
     , Alternative ((<|>)), asum, empty, many, optional, some
     , between, option
     , manyTill, someTill, skipManyTill, skipSomeTill
@@ -37,6 +37,10 @@ parseMaybe parser input = case runSM parser input of
 
 item :: (LegalParser m) => Parser m Char
 item = [x | (x : _) <- update (drop 1)]
+
+-- eats entirety of line without backtracking, so complete *> item always fails
+complete :: (LegalParser m) => Parser m String
+complete = set ""
 
 eof :: (LegalParser m) => Parser m ()
 eof = [() | rest <- fetch, rest == ""]
