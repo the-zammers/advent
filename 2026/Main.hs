@@ -2,7 +2,8 @@
 
 module Main (main) where
 
-import Data.List (intercalate)
+import Data.Bifunctor (bimap)
+import Data.Either (partitionEithers)
 import Day01 (day01)
 import Day02 (day02)
 import Day03 (day03)
@@ -15,25 +16,18 @@ import Day09 (day09)
 import Day10 (day10)
 import Day11 (day11)
 import Day12 (day12)
-import Numeric.Natural
+import ListUtils (groupAllWith2)
+import Numeric.Natural (Natural, minusNaturalMaybe)
 import System.Environment (getArgs)
-import Utils (liftMaybe)
 
+import qualified Data.List.NonEmpty as NE
 import qualified Finite as F
 import qualified Finite.TypeLits as F
 import qualified Parser as P
 
-{- helpers -}
-
-pad :: Int -> String -> String
-pad n s = replicate (n - length s) '0' ++ s
-
-{- actual Advent of Code -}
-
 type Twelve = F.ConvertNat 12
 type Day = F.Fin Twelve
-stwelve :: F.SNat Twelve
-stwelve = F.sing
+
 dayFunctions :: F.Vec Twelve (String -> IO ())
 dayFunctions =
     day01
@@ -51,39 +45,85 @@ dayFunctions =
         F.:> F.VecNil
 
 main :: IO ()
-main = mapM_ run =<< getArgs
-
-run :: String -> IO ()
-run s =
-    let (day, suffix) = parseFileToRun s
-        path = dayToPath 2026 day suffix
-     in do
-            putStrLn (dayToHeading day path)
-            (dayFunctions F.! day) =<< readFile path
-            putStrLn ""
-
-parseFileToRun :: String -> (Day, Maybe String)
-parseFileToRun s = case P.parse parser s of
-    Nothing -> error $ "invalid file to run: " ++ s
-    Just (x, "") -> x
-    Just (_, _ : _) -> error $ "invalid file to run: " ++ s
+main = do
+    parsed <- mapM (\path -> (path,) `composeHelper` parseHeader <$> readFile path) =<< getArgs
+    case partitionEithers parsed of
+        ([], successes) ->
+            mapM_ printGroup $ groupAllWith2 id successes
+        (fails, _) ->
+            mapM_ printFailure fails
   where
-    parser :: P.Parser Maybe (Day, Maybe String)
-    parser = [(x, y) | x <- day, y <- P.optional suffix]
-    day = do
-        n <- P.nat @Natural
-        liftMaybe $ case n of
-            0 -> Nothing
-            _ -> F.naturalToFinite stwelve (n - 1)
-    suffix = P.char '-' *> P.many P.item
+    composeHelper :: (Functor f) => (b -> c) -> (a -> Either b (f b)) -> (a -> (Either c (f c)))
+    composeHelper g f = bimap g (fmap g) . f
+    printGroup :: (Day, NE.NonEmpty (FilePath, String)) -> IO ()
+    printGroup (day, xs) = do
+        putStrLn $ "[ Day " ++ show (1 + F.finiteToNatural day) ++ " ]"
+        mapM_ (runTest day) xs
+        putStrLn ""
 
-dayToPath :: Integer -> Day -> Maybe String -> String
-dayToPath year day suffix =
-    let day' = "day" ++ pad 2 (show (1 + F.finiteToNatural day))
-        end = case suffix of
-            Nothing -> [day' ++ ".txt"]
-            Just suffix' -> [day', suffix' ++ ".txt"]
-     in intercalate "/" $ "data" : show year : end
+runTest :: Day -> (FilePath, String) -> IO ()
+runTest day (path, input) = do
+    putStrLn $ path ++ ":"
+    (dayFunctions F.! day) input
 
-dayToHeading :: Day -> String -> String
-dayToHeading day path = "Day " ++ show (1 + F.finiteToNatural day) ++ " (" ++ path ++ "):"
+printFailure :: (FilePath, String) -> IO ()
+printFailure (path, err) = do
+    putStrLn $ "Failed to parse header of input file " ++ path ++ ":"
+    putStrLn err
+
+parseHeader :: String -> Either String (Day, String)
+parseHeader contents = do
+    (headerLine, rest) <-
+        maybeToEither
+            "File has no first line, and therefore no header."
+            $ P.parse oneLine contents
+    ((year, day, _answerA, _answerB), _comment) <-
+        maybeToEither
+            ( unlines
+                [ "Malformed header: " ++ headerLine
+                , "Remember, the header should include the year, day number, and answers."
+                , "e.g. `[2026-2, Distance 17, \"the answer\"]`, `[2026-03 , - , 17]`, `[2026 - 11, ?, ?]`"
+                ]
+            )
+            $ P.parse parser headerLine
+    case year == 2026 of
+        True -> Right ()
+        False ->
+            Left $ "File is for the year " ++ show year ++ ", but this program can only handle files from 2026."
+    day' <-
+        maybeToEither
+            ("The header is for day " ++ show day ++ " of 2026, but Advent of Code 2026's days are numbered 1-12.")
+            $ F.naturalToFinite F.sing =<< minusNaturalMaybe day 1
+    pure (day', rest)
+  where
+    maybeToEither :: a -> Maybe b -> Either a b
+    maybeToEither a = maybe (Left a) Right
+    oneLine :: P.Parser Maybe String
+    oneLine = P.manyTill P.item (P.char '\n')
+
+data Answer = AnswerLiteral String | AnswerNewtype String Answer | AnswerUnknown | AnswerIrrelevant
+
+parser :: P.Parser Maybe (Natural, Natural, Answer, Answer)
+parser =
+    [ (year, day, answerA, answerB)
+    | _ <- padLeft $ P.char '['
+    , year <- padLeft $ P.nat
+    , _ <- padLeft $ P.char '-'
+    , day <- padLeft $ P.nat
+    , _ <- padLeft $ P.char ','
+    , answerA <- padLeft $ answer
+    , _ <- padLeft $ P.char ','
+    , answerB <- padLeft $ answer
+    , _ <- padLeft $ P.char ']'
+    ]
+  where
+    answer :: P.Parser Maybe Answer
+    answer =
+        P.asum
+            [ [AnswerNewtype t x | t <- P.typeIdent, _ <- P.some P.whitespace, x <- answer]
+            , AnswerUnknown <$ P.char '?'
+            , AnswerIrrelevant <$ P.char '-'
+            , AnswerLiteral <$> P.removeBacktracking P.haskellLexeme
+            ]
+    padLeft :: P.Parser Maybe a -> P.Parser Maybe a
+    padLeft = (P.many P.whitespace *>)

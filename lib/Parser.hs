@@ -1,6 +1,6 @@
 {- FOURMOLU_DISABLE -}
 module Parser 
-    ( Parser, parse, parseMaybe, item, complete, eof
+    ( Parser, parse, parseMaybe, removeBacktracking, item, complete, eof
     , Alternative ((<|>)), asum, empty, many, optional, some
     , between, option
     , manyTill, someTill, skipManyTill, skipSomeTill
@@ -9,14 +9,19 @@ module Parser
     , replicateM, replicateM_
     , dict, dictWith, dictNoBacktrack
     , sat, char, string
-    , digit, lower, upper, letter, alphanum, word, whitespace
-    , ident, nat, int
+    , digit, lower, upper, letter, alphanum, whitespace
+    , word, ident, typeIdent
+    , nat, int
+    , haskellLexeme
     ) where
 {- FOURMOLU_ENABLE -}
 
 import Control.Applicative (Alternative ((<|>)), asum, empty, many, optional, some)
 import Control.Monad (replicateM, replicateM_)
 import Data.Char (digitToInt, isAlphaNum, isDigit, isLetter, isLowerCase, isSpace, isUpperCase)
+import Data.Maybe (listToMaybe)
+import GHC.Stack (HasCallStack)
+import Text.Read qualified as Read
 import State
 
 -- core
@@ -27,13 +32,16 @@ type LegalParser a = (Alternative a, Monad a, MonadFail a)
 parse :: Parser m a -> (String -> m (a, String))
 parse = runSM
 
-parseMaybe :: Parser Maybe a -> (String -> a)
+parseMaybe :: (HasCallStack) => Parser Maybe a -> (String -> a)
 parseMaybe parser input = case runSM parser input of
     Nothing -> error "parseMaybe : no parse"
     Just (x, "") -> x
     Just (_, y) -> error $ "parseMaybe : incomplete parse, \"" ++ y' ++ "\" remaining"
       where
         y' = case splitAt 20 y of (y'', "") -> y''; (y'', _) -> y'' ++ "..."
+
+removeBacktracking :: Parser [] a -> Parser Maybe a
+removeBacktracking (StateM f) = StateM (listToMaybe . f)
 
 item :: (LegalParser m) => Parser m Char
 item = [x | (x : _) <- update (drop 1)]
@@ -43,7 +51,7 @@ complete :: (LegalParser m) => Parser m String
 complete = set ""
 
 eof :: (LegalParser m) => Parser m ()
-eof = [() | rest <- fetch, rest == ""]
+eof = [() | "" <- fetch]
 
 -- combinators
 
@@ -114,13 +122,23 @@ whitespace :: (LegalParser m) => Parser m Char
 whitespace = sat isSpace
 
 word :: (LegalParser m) => Parser m String
-word = many letter
+word = some letter
 
 ident :: (LegalParser m) => Parser m String
 ident = [x : xs | x <- lower, xs <- many alphanum]
+
+typeIdent :: (LegalParser m) => Parser m String
+typeIdent = [x : xs | x <- upper, xs <- many alphanum]
 
 nat, int :: (Integral i, LegalParser m) => Parser m i
 nat = fmap fromIntegral $ (digitToInt <$> digit) `chainl1` pure (\m n -> 10 * m + n)
 int = [f n | f <- op, n <- nat]
   where
     op = option id [negate | _ <- char '-']
+
+-- would be NonEmpty if NonEmpty were a monad
+haskellLexeme :: Parser [] String
+haskellLexeme = StateM $ \s -> case Read.lex s of
+    [("", "")] -> empty
+    [] -> empty
+    (x : xs) -> (x : xs)

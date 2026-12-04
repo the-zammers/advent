@@ -17,10 +17,14 @@ module ListUtils
     , dropEnd
     , takeUntil
     , dropUntil
+    , groupAllWith2
     ) where
 
+import Data.Bifunctor (bimap)
 import Data.List
 import Data.Maybe (listToMaybe)
+
+import qualified Data.List.NonEmpty as NE
 
 -- | Convert a 2D nested list into a 1D indexed (ascending) list
 index2 :: (Integral i) => [[a]] -> [((i, i), a)]
@@ -103,3 +107,6 @@ dropUntil _ [] = []
 dropUntil p (x : xs)
     | p x = xs
     | otherwise = dropUntil p xs
+
+groupAllWith2 :: (Ord b) => (a -> (b, c)) -> [a] -> [(b, NE.NonEmpty c)]
+groupAllWith2 proj = fmap (bimap NE.head id . NE.unzip) . NE.groupAllWith fst . fmap proj

@@ -73,7 +73,9 @@ cmp (FinS x) (FinS y) = cmp x y
 
 deriving instance Eq (Fin n)
 deriving instance Ord (Fin n)
-deriving instance Show (Fin n)
+
+instance Show (Fin n) where
+    showsPrec p n = showsPrec p (finiteToNatural n)
 
 instance (SNatI n) => Enum (Fin n) where
     toEnum n
