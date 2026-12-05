@@ -1,22 +1,109 @@
 module Day04 (day04) where
 
 import Common
+import Control.Applicative (Alternative (..), asum)
+import Control.Monad (guard)
+import Data.Coerce (coerce)
+import Data.Foldable (foldlM)
+import Data.Maybe (fromMaybe)
+import ListUtils (chunksOfNonEmpty')
+import Numeric.Natural (Natural)
+import Positive (Positive, lengthNonEmpty)
 
+import qualified Data.List.NonEmpty as NE
 import qualified Parser as P
+import qualified State as P
 
-day04' :: Solution String String () ()
+{-
+    Cute but could be more efficient (though laziness is helping a bunch): O(n^2)
+        1) Create a collection of possibilities from [1 .. length]
+        2) For all n: if length-n fragments do not all match, remove n
+        3) Return lowest remaining n (guaranteed to have the trivial fragment at least)
+    Might be more efficient? Benefits less from laziness, I think, and also O(n^2)
+        1) Create a collection of possibilities from [1 .. length]
+        2) For all j,k: if col_j !~ col_k, remove abs(j-k) and anything of which it's a multiple
+        3) Return lowest remaining n (guaranteed to have length left at least)
+-}
+
+{- useful types -}
+
+data Color = Red | Orange | Yellow | Green | Blue | Violet
+    deriving (Eq)
+
+colorParser :: P.Parser Maybe Color
+colorParser = P.dictNoBacktrack assocs P.item
+  where
+    assocs = [('r', Red), ('o', Orange), ('y', Yellow), ('g', Green), ('b', Blue), ('v', Violet)]
+
+newtype OrWild a = OrWild (Maybe a)
+
+matches :: (Eq a) => OrWild a -> OrWild a -> Bool
+matches (OrWild x) (OrWild y) = fromMaybe True $ liftA2 (==) x y
+
+-- uses Maybe's Alternative instance, so short-circuits left-to-right
+unify :: (Eq a) => OrWild a -> OrWild a -> Maybe (OrWild a)
+unify x y = unifyUnsafe x y <$ guard (matches x y)
+  where
+    unifyUnsafe :: forall a. OrWild a -> OrWild a -> OrWild a
+    unifyUnsafe = coerce $ (<|>) @Maybe @a -- given that they don't conflict
+
+wildcard :: OrWild a
+wildcard = OrWild Nothing
+
+{- actual solution -}
+
+type Barcode = [OrWild Color]
+type BarcodeFragment = NE.NonEmpty (OrWild Color)
+
+day04' :: Solution [Barcode] Natural Barcode Natural
 day04' =
     Solution
-        { parserA = parser
-        , parserB = () <$ P.complete
-        , solverA = id
-        , solverB = id
+        { parserA = eachLine parser
+        , parserB = asOneLine parser
+        , solverA = sum . map solve
+        , solverB = solve
         }
+  where
+    eachLine p = P.endBy p (P.char '\n')
+    asOneLine p = P.update (filter (/= '\n')) *> p
 
 day04 :: String -> IO ()
 day04 contents = do
     print $ day04'.solverA $ P.parseMaybe day04'.parserA contents
     print $ day04'.solverB $ P.parseMaybe day04'.parserB contents
 
-parser :: P.Parser Maybe String
-parser = P.complete
+parser :: P.Parser Maybe Barcode
+parser = P.many $ (wildcard <$ P.char '?') P.<|> (OrWild . Just <$> colorParser)
+
+-- we don't see zero-length barcodes in the input, but it makes the types easier
+solve :: Barcode -> Natural
+solve xs = case NE.nonEmpty xs of
+    Nothing -> 0
+    Just barcode ->
+        (fromIntegral . lengthNonEmpty)
+            $ (fromMaybe barcode . asum) -- fallback to trivial if none shorter succeed
+            $ [ verticalUnify $ chunksOfNonEmpty' n barcode
+              | n <- nonTrivialChunkLengths barcode
+              ]
+  where
+    verticalUnify :: NE.NonEmpty BarcodeFragment -> Maybe BarcodeFragment
+    verticalUnify = mapVia sequenceA (foldlM unify wildcard) NE.transpose
+    nonTrivialChunkLengths :: NE.NonEmpty a -> [Positive]
+    nonTrivialChunkLengths = NE.init . NE.zipWith const (NE.fromList [1 ..])
+
+{-
+    looser than actual `sequenceA . fmap fun . distribute`, but has kind of the same shape. ish.
+
+               G fun
+           G F ─────→ G H
+ distribute ↑          ↓ sequence
+           F G ╌╌╌╌╌→ H G
+-}
+
+mapVia
+    :: (Functor g)
+    => (forall b. g (h b) -> h (g b)) -- sequence
+    -> (f a -> h a)
+    -> (forall b. f (g b) -> g (f b)) -- distribute
+    -> (f (g a) -> h (g a))
+mapVia back fun there = back . fmap fun . there

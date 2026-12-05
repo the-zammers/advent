@@ -16,6 +16,11 @@ import qualified Parser as P
 data Color = Red | Orange | Yellow | Green | Blue | Violet
     deriving (Bounded, Enum, Eq, Ord, Show)
 
+colorParser :: P.Parser Maybe Color
+colorParser = P.dictNoBacktrack assocs P.item
+  where
+    assocs = [('r', Red), ('o', Orange), ('y', Yellow), ('g', Green), ('b', Blue), ('v', Violet)]
+
 newtype Distance = Distance Natural
     deriving (Eq, Ord, Show) -- NOT Num
 
@@ -36,9 +41,7 @@ day02 contents = do
     print $ day02'.solverB $ P.parseMaybe day02'.parserB contents
 
 parser :: P.Parser Maybe [Color]
-parser = P.many (P.dictNoBacktrack assocs P.item) <* P.char '\n'
-  where
-    assocs = [('r', Red), ('o', Orange), ('y', Yellow), ('g', Green), ('b', Blue), ('v', Violet)]
+parser = P.many colorParser <* P.char '\n'
 
 partA :: [Color] -> Distance
 partA = foldl' seek (Distance 0)

@@ -8,6 +8,9 @@ module ListUtils
     , splitOn
     , splitAtFirst
     , chunksOf
+    , chunksOfRoundUp
+    , chunksOfNonEmpty
+    , chunksOfNonEmpty'
     , minimumOn
     , maximumOn
     , holes
@@ -23,6 +26,7 @@ module ListUtils
 import Data.Bifunctor (bimap)
 import Data.List
 import Data.Maybe (listToMaybe)
+import Positive (Positive, splitAtNonEmpty)
 
 import qualified Data.List.NonEmpty as NE
 
@@ -77,6 +81,25 @@ chunksOf i xs = unfoldr go xs
   where
     go [] = Nothing
     go rest = Just $ splitAt i rest
+
+chunksOfRoundUp :: a -> Int -> [a] -> [[a]]
+chunksOfRoundUp z i xs = unfoldr go xs
+  where
+    go [] = Nothing
+    go rest = case splitAt i rest of
+        (ls, []) -> Just (take i $ ls ++ repeat z, [])
+        (ls, rs) -> Just (ls, rs)
+
+chunksOfNonEmpty :: Positive -> [a] -> [NE.NonEmpty a]
+chunksOfNonEmpty i = unfoldr go
+  where
+    go [] = Nothing
+    go (x : xs) = Just $ splitAtNonEmpty i (x NE.:| xs)
+
+chunksOfNonEmpty' :: Positive -> NE.NonEmpty a -> NE.NonEmpty (NE.NonEmpty a)
+chunksOfNonEmpty' i xs =
+    let (a, b) = splitAtNonEmpty i xs
+     in a NE.:| chunksOfNonEmpty i b
 
 -- | Get minimum/maximum of a list using a custom predicate, but only evaluating the predicate once per item
 minimumOn, maximumOn :: (Foldable f, Functor f, Ord b) => (a -> b) -> f a -> a

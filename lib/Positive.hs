@@ -8,6 +8,13 @@ module Positive
     , lengthNonEmpty
     ) where
 
+{-
+    Biggest issue at the moment: because Positive doesn't have
+    an additive identity, it'll fail on functions like
+        sum @NonEmpty @Positive
+    because it's strict in the accumulator
+-}
+
 import Data.Bifunctor (bimap)
 import Data.Ix (Ix)
 import Data.List (genericLength, genericSplitAt, genericTake)

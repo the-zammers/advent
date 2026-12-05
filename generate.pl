@@ -6,6 +6,8 @@ use 5.025;
 
 use File::Spec::Functions; # catdir, catfile
 use Fcntl qw(SEEK_SET);
+use English; # ERRNO, CHILD_ERROR
+use Scalar::Util qw(looks_like_number);
 
 my $year = 2026;
 my $cookie_file = catfile($ENV{XDG_CONFIG_HOME}, 'keys', 'aoc2.txt');
@@ -17,17 +19,16 @@ my %options =
         more_b => \&more_b,
     );
 
-die <<~'EOF' unless 2 == @ARGV;
-    Expected two arguments: the subcommand (one of `source`, `initial`, `more_a`, `more_b`) and the day to generate.
-    EOF
-die <<~'EOF' unless exists $options{$ARGV[0]};
-    Expected first argument to be a valid subcommand (one of `source`, `initial`, `more_a`, `more_b`).
-    EOF
-die <<~'EOF' unless $ARGV[1] =~ /^\d+$/ and 1 <= $ARGV[1] and $ARGV[1] <= 12;
-    Expected second argument to be a valid day number from 1-12.
-    EOF
+if (2 == @ARGV and exists $options{$ARGV[0]} and looks_like_number($ARGV[1])) {
+    $options{$ARGV[0]}->($ARGV[1]);
+} elsif (2 == @ARGV and looks_like_number($ARGV[0]) and exists $options{$ARGV[1]}) {
+    $options{$ARGV[1]}->($ARGV[0]);
+} else {
+    die <<~'EOF';
+        Expected two unordered arguments: the subcommand (one of `source`, `initial`, `more_a`, `more_b`) and the day to generate.
+        EOF
+}
 
-$options{$ARGV[0]}->($ARGV[1]);
 exit;
 
 # main functions
@@ -74,7 +75,7 @@ sub initial {
         open my $fh, '+>', undef;
 
         print "\n"; # padding around curl progress
-        curl($fh, $input_url, '--compressed', '--cookie', $cookie_file);
+        curl($fh, $input_url, '--cookie', $cookie_file, '--progress-bar', '--compressed');
         print "\n";
 
         seek $fh, 0, SEEK_SET;
@@ -83,6 +84,7 @@ sub initial {
 
         close $fh;
     }
+    chomp $first_line;
 
     guess_special_response($first_line);
 
@@ -111,9 +113,11 @@ sub more {
 
     print "[ Generating part $part test cases: $testdir ]", "\n";
 
+    die "Can't mkdir('$testdir'): $ERRNO" unless mkdir $testdir or $ERRNO{EEXIST};
+
     my @files = list_files($testdir);
     my @in_use = map { 0+ $_ } map { /\d+/g } @files;
-    my $next_up = @in_use ? 1 + max(@in_use) : 1;
+    my $next_up = sprintf '%02u', @in_use ? 1 + max(@in_use) : 1;
     my $testfile = catfile($testdir, "$next_up.txt");
 
     die "Tried to prepare input file `$testfile`, but it already exists"
@@ -166,12 +170,12 @@ sub system_safe {
     my ($program, @args) = @_;
 
     system $program, @args;
-    if ($? == -1) {
+    if ($CHILD_ERROR == -1) {
         die "Failed to execute $program.";
-    } elsif ($? & 0x7F) {
-        die sprintf "$program died with signal %d", $? & 0x7F;
-    } elsif ($? >> 8) {
-        die sprintf "$program exited with nonzero value %d", $? >> 8;
+    } elsif ($CHILD_ERROR & 0x7F) {
+        die sprintf "$program died with signal %d", $CHILD_ERROR & 0x7F;
+    } elsif ($CHILD_ERROR >> 8) {
+        die sprintf "$program exited with nonzero value %d", $CHILD_ERROR >> 8;
     }
 }
 
@@ -195,7 +199,6 @@ sub guess_special_response {
 sub list_files {
     my ($dir) = @_;
     use autodie qw(:filesys);
-    mkdir $dir;
     opendir(my $dh, $dir);
     my @files = grep { -f catfile($dir, $_) } readdir $dh;
     closedir $dh;
@@ -241,7 +244,8 @@ sub write_file {
         if ('' eq ref) {
             print { $fh } $_;
         } elsif ('GLOB' eq ref) {
-            print { $fh } $_ while <$_>;
+            my $from = $_;
+            print { $fh } $_ while <$from>;
         } else {
             die "No idea what `$_` is, but it's neither a scalar nor a glob.";
         }
