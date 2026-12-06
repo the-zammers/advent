@@ -13,19 +13,21 @@ module LinAlg
     , matrixMult, matrixVectorMult
     , printMatrix
     , invert2x2, det2x2
+    , invert3x3, det3x3
     , dot
     ) where
 {- FOURMOLU_ENABLE -}
 
 import Data.Array ((!))
-import qualified Data.Array as A
 import Data.Proxy (Proxy (Proxy))
 import GHC.TypeLits (natVal)
 import GHC.TypeNats (KnownNat, Nat)
 
+import qualified Data.Array as A
+
 -- | Safe vector and matrix types
 data Vector (n :: Nat) a = Vector (Vec a)
-    deriving (Eq, Ord, Show, Functor, Foldable, Traversable)
+    deriving (Eq, Foldable, Functor, Ord, Show, Traversable)
 
 data Matrix (m :: Nat) (n :: Nat) a = Matrix (Matr a)
     deriving (Eq, Ord, Show)
@@ -98,10 +100,10 @@ singletonV :: a -> Vector 1 a
 singletonV x = Vector $ A.array (0, 0) [(0, x)]
 
 pairToVector :: (a, a) -> Vector 2 a
-pairToVector (x, y) = Vector $ A.array (0, 0) [(0, x), (1, y)]
+pairToVector (x, y) = Vector $ A.array (0, 1) [(0, x), (1, y)]
 
 tripleToVector :: (a, a, a) -> Vector 3 a
-tripleToVector (x, y, z) = Vector $ A.array (0, 0) [(0, x), (1, y), (2, z)]
+tripleToVector (x, y, z) = Vector $ A.array (0, 2) [(0, x), (1, y), (2, z)]
 
 -- | Multiplies two matrices
 matrixMult :: forall m n o a. (KnownNat m, KnownNat o, Num a) => Matrix m n a -> Matrix n o a -> Matrix m o a
@@ -133,6 +135,28 @@ invert2x2 (Matrix arr)
     c = arr ! (1, 0)
     d = arr ! (1, 1)
 
+invert3x3 :: (Eq a, Fractional a) => Matrix 3 3 a -> Maybe (Matrix 3 3 a)
+invert3x3 (Matrix arr)
+    | det == 0 = Nothing
+    | otherwise =
+        Just
+            $ listToMatrix
+            $ fmap (/ det)
+            $ [(e * i - f * h), -(b * i - c * h), (b * f - c * e)]
+                ++ [-(d * i - f * g), (a * i - c * g), -(a * f - c * d)]
+                ++ [(d * h - e * g), -(a * h - b * g), (a * e - b * d)]
+  where
+    det = det3x3 (Matrix arr)
+    a = arr ! (0, 0)
+    b = arr ! (0, 1)
+    c = arr ! (0, 2)
+    d = arr ! (1, 0)
+    e = arr ! (1, 1)
+    f = arr ! (1, 2)
+    g = arr ! (2, 0)
+    h = arr ! (2, 1)
+    i = arr ! (2, 2)
+
 det2x2 :: (Num a) => Matrix 2 2 a -> a
 det2x2 (Matrix arr) = a * d - b * c
   where
@@ -140,6 +164,19 @@ det2x2 (Matrix arr) = a * d - b * c
     b = arr ! (0, 1)
     c = arr ! (1, 0)
     d = arr ! (1, 1)
+
+det3x3 :: (Num a) => Matrix 3 3 a -> a
+det3x3 (Matrix arr) = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g)
+  where
+    a = arr ! (0, 0)
+    b = arr ! (0, 1)
+    c = arr ! (0, 2)
+    d = arr ! (1, 0)
+    e = arr ! (1, 1)
+    f = arr ! (1, 2)
+    g = arr ! (2, 0)
+    h = arr ! (2, 1)
+    i = arr ! (2, 2)
 
 dot :: (Num a) => Vector n a -> Vector n a -> a
 dot (Vector arr1) (Vector arr2) = sum $ zipWith (*) (A.elems arr1) (A.elems arr2)

@@ -4,13 +4,14 @@
 module State
     ( StateM (StateM, runSM)
     , State
+    , module Data.Functor.Identity
     , runState
     , StateMonad (update, set, fetch)
     ) where
 
 import Control.Applicative
 import Control.Monad (MonadPlus)
-import Data.Functor.Identity (Identity (runIdentity))
+import Data.Functor.Identity (Identity (..))
 
 newtype StateM m s a = StateM {runSM :: s -> m (a, s)}
 

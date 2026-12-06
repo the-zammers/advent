@@ -7,10 +7,14 @@ module Utils
     , untilFailure
     , ifM
     , liftMaybe
+    , universe
+    , rationalAsInteger
     ) where
 
 import Control.Applicative (Alternative (..))
+import Control.Monad (guard)
 import Data.Bool (bool)
+import Data.Ratio (Ratio, denominator, numerator)
 
 -- | succ modified to work on bounded enums to properly cycle
 cyclicSucc :: (Bounded a, Enum a, Eq a) => a -> a
@@ -46,10 +50,16 @@ untilStable f x = go x (f x)
     go a a' = if a == a' then a else go a' (f a')
 
 untilFailure :: (a -> Maybe a) -> (a -> a)
-untilFailure f x = maybe x (untilFailure f) (f x)
+untilFailure f = go where go x = maybe x go (f x)
 
 ifM :: (Monad m) => m Bool -> m a -> m a -> m a
 ifM p t f = bool f t =<< p
 
 liftMaybe :: (Alternative f) => Maybe a -> f a
 liftMaybe = maybe empty pure
+
+universe :: (Bounded a, Enum a) => [a]
+universe = [minBound .. maxBound]
+
+rationalAsInteger :: (Integral a) => Ratio a -> Maybe a
+rationalAsInteger x = numerator x <$ guard (denominator x == 1)

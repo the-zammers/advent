@@ -21,6 +21,7 @@ module ListUtils
     , takeUntil
     , dropUntil
     , groupAllWith2
+    , viaNonEmpty
     ) where
 
 import Data.Bifunctor (bimap)
@@ -133,3 +134,6 @@ dropUntil p (x : xs)
 
 groupAllWith2 :: (Ord b) => (a -> (b, c)) -> [a] -> [(b, NE.NonEmpty c)]
 groupAllWith2 proj = fmap (bimap NE.head id . NE.unzip) . NE.groupAllWith fst . fmap proj
+
+viaNonEmpty :: (NE.NonEmpty a -> b) -> ([a] -> Maybe b)
+viaNonEmpty f = fmap f . NE.nonEmpty

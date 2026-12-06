@@ -11,10 +11,10 @@ module Pathing
 
 import Data.List (minimumBy)
 import Data.Ord (comparing)
-import Debug.Trace
 
 import qualified Data.Map.Strict as M
 import qualified Data.Set as S
+import qualified Debug.Trace as Debug
 
 newtype Distance = Dist {getDist :: Maybe Integer}
     deriving (Eq, Show)
@@ -72,4 +72,4 @@ dijkstra' g state = foldr perConnected (markCurr state) connected
             GT -> Nothing
 
 debugState :: PathingState a -> PathingState a
-debugState st@(PathingState _d s q) = trace ("recursing with " ++ show (S.size q) ++ " on the queue, " ++ show (S.size s) ++ " seen") st
+debugState st@(PathingState _d s q) = Debug.trace ("recursing with " ++ show (S.size q) ++ " on the queue, " ++ show (S.size s) ++ " seen") st

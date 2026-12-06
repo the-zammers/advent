@@ -1,7 +1,7 @@
 {- FOURMOLU_DISABLE -}
 module Parser 
     ( Parser, parse, parseMaybe, removeBacktracking, item, complete, eof
-    , Alternative ((<|>)), asum, empty, many, optional, some
+    , Alternative ((<|>)), asum, empty, many, optional, some, some1
     , between, option
     , manyTill, someTill, skipManyTill, skipSomeTill
     , endBy, endBy1, sepBy, sepBy1, sepEndBy, sepEndBy1
@@ -20,9 +20,12 @@ import Control.Applicative (Alternative ((<|>)), asum, empty, many, optional, so
 import Control.Monad (replicateM, replicateM_)
 import Data.Char (digitToInt, isAlphaNum, isDigit, isLetter, isLowerCase, isSpace, isUpperCase)
 import Data.Maybe (listToMaybe)
+import Data.List.NonEmpty (some1)
 import GHC.Stack (HasCallStack)
-import Text.Read qualified as Read
 import State
+
+import Text.ParserCombinators.ReadP qualified as ReadP
+import Text.Read.Lex qualified as ReadP
 
 -- core
 
@@ -138,7 +141,12 @@ int = [f n | f <- op, n <- nat]
 
 -- would be NonEmpty if NonEmpty were a monad
 haskellLexeme :: Parser [] String
-haskellLexeme = StateM $ \s -> case Read.lex s of
-    [("", "")] -> empty
-    [] -> empty
-    (x : xs) -> (x : xs)
+haskellLexeme = show <$> parser
+  where
+    lex' :: String -> [(ReadP.Lexeme, String)]
+    lex' = ReadP.readP_to_S ReadP.lex
+    parser = StateM $ \s -> case lex' s of
+        [(ReadP.EOF, _)] -> empty
+        [] -> empty
+        (x : xs) -> (x : xs)
+        

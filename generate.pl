@@ -259,6 +259,7 @@ module DayXY (dayXY) where
 
 import Common
 
+import qualified Debug.Trace as Debug
 import qualified Parser as P
 
 dayXY' :: Solution String String () ()
