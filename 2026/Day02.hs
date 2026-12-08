@@ -9,9 +9,9 @@ import Numeric.Natural (Natural)
 import Positive (Positive, takeNonEmpty)
 import Utils (ifM, untilFailure)
 
-import qualified Data.List.NonEmpty as NE
-import qualified Data.Map as M
-import qualified Parser as P
+import Data.List.NonEmpty qualified as NE
+import Data.Map qualified as M
+import Parser qualified as P
 
 data Color = Red | Orange | Yellow | Green | Blue | Violet
     deriving (Bounded, Enum, Eq, Ord, Show)
@@ -26,19 +26,15 @@ newtype Distance = Distance Natural
 
 type Buckets = M.Map Color Positive
 
-day02' :: SameTypes [Color] Distance
-day02' =
-    Solution
-        { parserA = parser
-        , parserB = parser
-        , solverA = partA
-        , solverB = partB
-        }
+day02' :: Solution
+day02' = ParseArr parser >>> Fan solveA solveB >>> pipelinedShow
+  where
+    solveA, solveB :: [Color] :~> Distance
+    solveA = Arr partA
+    solveB = Arr partB
 
 day02 :: String -> IO ()
-day02 contents = do
-    print $ day02'.solverA $ P.parseMaybe day02'.parserA contents
-    print $ day02'.solverB $ P.parseMaybe day02'.parserB contents
+day02 = typicalMain day02'
 
 parser :: P.Parser Maybe [Color]
 parser = P.many colorParser <* P.char '\n'

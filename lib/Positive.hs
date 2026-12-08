@@ -2,7 +2,9 @@ module Positive
     ( Positive
     , fromIntegerSafe
     , fromNaturalSafe
+    , weakPred
     , minusPositiveMaybe
+    , positivePlusNatural
     , takeNonEmpty
     , splitAtNonEmpty
     , lengthNonEmpty
@@ -20,8 +22,9 @@ import Data.Ix (Ix)
 import Data.List (genericLength, genericSplitAt, genericTake)
 import Numeric.Natural
 import Text.Printf (PrintfArg (..))
+import Prelude
 
-import qualified Data.List.NonEmpty as NE
+import Data.List.NonEmpty qualified as NE
 
 -- data constructor is not exported
 newtype Positive = Positive Natural
@@ -37,6 +40,9 @@ fromNaturalSafe :: Natural -> Maybe Positive
 fromNaturalSafe x
     | x == 0 = Nothing
     | otherwise = Just $ fromNatUnsafe x
+
+weakPred :: Positive -> Natural
+weakPred (Positive n) = n
 
 -- not exported (just use fromIntegral)
 toNat :: Positive -> Natural
@@ -82,6 +88,9 @@ instance PrintfArg Positive where
 
 minusPositiveMaybe :: Positive -> Positive -> Maybe Positive
 minusPositiveMaybe (Positive x) (Positive y) = Positive <$> minusNaturalMaybe x (y + 1)
+
+positivePlusNatural :: Positive -> Natural -> Positive
+positivePlusNatural (Positive x) n = Positive (x + n)
 
 takeNonEmpty :: Positive -> NE.NonEmpty a -> NE.NonEmpty a
 takeNonEmpty (Positive n) (x NE.:| xs) = (x NE.:|) $ genericTake n xs

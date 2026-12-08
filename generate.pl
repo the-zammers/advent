@@ -259,22 +259,20 @@ module DayXY (dayXY) where
 
 import Common
 
-import qualified Debug.Trace as Debug
-import qualified Parser as P
+import Debug.Trace qualified as Debug
+import Parser qualified as P
 
-dayXY' :: Solution String String () ()
-dayXY' =
-    Solution
-        { parserA = parser
-        , parserB = () <$ P.complete
-        , solverA = id
-        , solverB = id
-        }
+dayXY' :: Solution
+dayXY' = ParseArr parser >>> Fan solveA solveB >>> pipelinedShow
+  where
+    -- solveA :: String :~> String
+    solveA = Arr $ id
+    -- solveB :: String :~> ()
+    solveB = Arr $ const ()
 
 dayXY :: String -> IO ()
 dayXY contents = do
-    print $ dayXY'.solverA $ P.parseMaybe dayXY'.parserA contents
-    print $ dayXY'.solverB $ P.parseMaybe dayXY'.parserB contents
+    typicalMain dayXY' contents
 
 parser :: P.Parser Maybe String
 parser = P.complete

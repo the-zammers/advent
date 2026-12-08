@@ -10,8 +10,8 @@ import Data.Tuple (swap)
 import Numeric.Natural (Natural)
 import Utils (nTimes, untilFailure)
 
-import qualified Data.Set as S
-import qualified Parser as P
+import Data.Set qualified as S
+import Parser qualified as P
 
 {- data types and parsers -}
 
@@ -37,19 +37,15 @@ buttonParser = P.between (P.char '[') (P.char ']') $ P.asum buttons
 
 {- core components of solution -}
 
-day05' :: Solution [Button] Natural [Button] Natural
-day05' =
-    Solution
-        { parserA = parser
-        , parserB = parser
-        , solverA = sum . solve partA
-        , solverB = sum . solve partB
-        }
+day05' :: Solution
+day05' = ParseArr parser >>> Fan solveA solveB >>> pipelinedShow
+  where
+    solveA, solveB :: [Button] :~> Natural
+    solveA = Arr $ sum . solve partA
+    solveB = Arr $ sum . solve partB
 
 day05 :: String -> IO ()
-day05 contents = do
-    print $ day05'.solverA $ P.parseMaybe day05'.parserA contents
-    print $ day05'.solverB $ P.parseMaybe day05'.parserB contents
+day05 = typicalMain day05'
 
 parser :: P.Parser Maybe [Button]
 parser = P.sepBy buttonParser P.whitespace <* P.char '\n'

@@ -9,12 +9,15 @@ module Utils
     , liftMaybe
     , universe
     , rationalAsInteger
+    , isqrt
     ) where
 
 import Control.Applicative (Alternative (..))
 import Control.Monad (guard)
 import Data.Bool (bool)
 import Data.Ratio (Ratio, denominator, numerator)
+import Numeric.Natural (Natural)
+import Prelude
 
 -- | succ modified to work on bounded enums to properly cycle
 cyclicSucc :: (Bounded a, Enum a, Eq a) => a -> a
@@ -63,3 +66,16 @@ universe = [minBound .. maxBound]
 
 rationalAsInteger :: (Integral a) => Ratio a -> Maybe a
 rationalAsInteger x = numerator x <$ guard (denominator x == 1)
+
+isqrt :: Natural -> Natural
+isqrt 0 = 0
+isqrt 1 = 1
+isqrt n =
+    let twopows = iterate square 2
+        (lowerRoot, lowerN) =
+            last $ takeWhile ((n >=) . snd) $ zip (1 : twopows) twopows
+     in until isRoot newtonStep $ isqrt (div n lowerN) * lowerRoot
+  where
+    newtonStep x = div (x + div n x) 2
+    square x = x ^ (2 :: Integer)
+    isRoot r = square r <= n && n < square (r + 1)

@@ -29,7 +29,7 @@ import Data.List
 import Data.Maybe (listToMaybe)
 import Positive (Positive, splitAtNonEmpty)
 
-import qualified Data.List.NonEmpty as NE
+import Data.List.NonEmpty qualified as NE
 
 -- | Convert a 2D nested list into a 1D indexed (ascending) list
 index2 :: (Integral i) => [[a]] -> [((i, i), a)]

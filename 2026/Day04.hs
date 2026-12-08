@@ -10,9 +10,9 @@ import ListUtils (chunksOfNonEmpty')
 import Numeric.Natural (Natural)
 import Positive (Positive, lengthNonEmpty)
 
-import qualified Data.List.NonEmpty as NE
-import qualified Parser as P
-import qualified State as P
+import Data.List.NonEmpty qualified as NE
+import Parser qualified as P
+import State qualified as P
 
 {-
     Cute but could be more efficient (though laziness is helping a bunch): O(n^2)
@@ -55,25 +55,24 @@ wildcard = OrWild Nothing
 type Barcode = [OrWild Color]
 type BarcodeFragment = NE.NonEmpty (OrWild Color)
 
-day04' :: Solution [Barcode] Natural Barcode Natural
-day04' =
-    Solution
-        { parserA = eachLine parser
-        , parserB = asOneLine parser
-        , solverA = sum . map solve
-        , solverB = solve
-        }
+day04' :: Solution
+day04' = Fan (fst partA) (fst partB) >>> Split (snd partA) (snd partB) >>> pipelinedShow
   where
-    eachLine p = P.endBy p (P.char '\n')
-    asOneLine p = P.update (filter (/= '\n')) *> p
+    partA :: (String :~> [Barcode], [Barcode] :~> Natural)
+    partA = (ParseArr (eachLine parser), Arr (sum . map solve))
+    partB :: (String :~> Barcode, Barcode :~> Natural)
+    partB = (ParseArr (asOneLine parser), Arr solve)
 
 day04 :: String -> IO ()
-day04 contents = do
-    print $ day04'.solverA $ P.parseMaybe day04'.parserA contents
-    print $ day04'.solverB $ P.parseMaybe day04'.parserB contents
+day04 = typicalMain day04'
 
 parser :: P.Parser Maybe Barcode
 parser = P.many $ (wildcard <$ P.char '?') P.<|> (OrWild . Just <$> colorParser)
+
+eachLine :: P.Parser Maybe a -> P.Parser Maybe [a]
+eachLine p = P.endBy p (P.char '\n')
+asOneLine :: P.Parser Maybe a -> P.Parser Maybe a
+asOneLine p = P.update (filter (/= '\n')) *> p
 
 -- we don't see zero-length barcodes in the input, but it makes the types easier
 solve :: Barcode -> Natural

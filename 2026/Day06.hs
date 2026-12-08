@@ -26,35 +26,22 @@ type GridSideLength = Int
 
 {- main -}
 
--- horrendous right now: the solvers duplicate the really hard work, and the total runtime comes out to just about double what it would take to only call toGrid once
-day06' :: Solution Graph LightId Graph (Maybe Coord)
-day06' =
-    Solution
-        { parserA = parser
-        , parserB = parser
-        , solverA = partAWrapper
-        , solverB = partBWrapper IsNotTest
-        }
+day06' :: Solution
+day06' = ParseArr parser >>> Arr toGrid >>> Fan solveA solveB >>> pipelinedShow
+  where
+    solveA :: (GridSideLength, Coord -> LightId, LightId -> Coord) :~> LightId
+    solveA = Arr $ \(a, b, _) -> partA (a, b)
+    solveB :: (GridSideLength, Coord -> LightId, LightId -> Coord) :~> Maybe Coord
+    solveB = Arr $ \(_, _, c) -> partB IsNotTest c
 
 day06 :: String -> IO ()
-day06 contents = do
-    print $ day06'.solverA $ P.parseMaybe day06'.parserA contents
-    print $ day06'.solverB $ P.parseMaybe day06'.parserA contents
+day06 = typicalMain day06'
 
-parser :: P.Parser Maybe (M.Map LightId [LightId])
+parser :: P.Parser Maybe Graph
 parser = toGraph <$> P.endBy eachLine (P.char '\n')
   where
     eachLine = [(l, rs) | l <- P.nat @Int, _ <- P.char '-', rs <- P.sepBy P.nat (P.char ',')]
     toGraph = M.fromListWith (++) . concatMap (\(l, rs) -> (l, rs) : ((,[l]) <$> rs))
-
-partAWrapper :: Graph -> LightId
-partAWrapper graph = partA (sidelen, fromCoord)
-  where
-    (sidelen, fromCoord, _toCoord) = toGrid graph
-partBWrapper :: IsTest -> Graph -> Maybe Coord
-partBWrapper isTest graph = partB isTest toCoord
-  where
-    (_sidelen, _fromCoord, toCoord) = toGrid graph
 
 {- the big one -}
 

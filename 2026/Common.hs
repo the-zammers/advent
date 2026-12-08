@@ -1,16 +1,60 @@
 module Common
-    ( Solution (..)
-    , SameTypes
+    ( (:~>) (..)
+    , Solution
+    , runPipeline
+    , pipelinedShow
+    , typicalMain
+    , (>>>)
+    , (<<<)
+    , (&&&)
+    , (***)
     ) where
 
-import qualified Parser as P
+import Control.Arrow
+import Control.Category
+import Prelude hiding (id, (.))
 
-data Solution inA outA inB outB
-    = Solution
-    { parserA :: P.Parser Maybe inA
-    , solverA :: inA -> outA
-    , parserB :: P.Parser Maybe inB
-    , solverB :: inB -> outB
-    }
+import Parser qualified as P
 
-type SameTypes input output = Solution input output input output
+{- pipeline -}
+
+infixr 1 :>>
+data a :~> b where
+    Arr :: (a -> b) -> a :~> b
+    ParseArr :: P.Parser Maybe a -> String :~> a
+    (:>>) :: (a :~> b) -> (b :~> c) -> a :~> c
+    Fan :: (a :~> b) -> (a :~> c) -> a :~> (b, c)
+    Split :: (a :~> b) -> (c :~> d) -> (a, c) :~> (b, d)
+
+instance Category (:~>) where
+    id = Arr id
+    (.) = flip (:>>)
+instance Arrow (:~>) where
+    arr = Arr
+    (***) = Split
+    (&&&) = Fan
+
+-- there are certainly more efficient instances of these! and I'm not not even bothering with ArrowLoop
+instance ArrowChoice (:~>) where
+    f +++ g = Arr $ (runPipeline f) +++ (runPipeline g)
+    f ||| g = Arr $ (runPipeline f) ||| (runPipeline g)
+instance ArrowApply (:~>) where
+    app = Arr $ \(f, x) -> runPipeline f x
+
+type Solution = String :~> (String, String)
+
+runPipeline :: (i :~> o) -> (i -> o)
+runPipeline (Arr f) = f
+runPipeline (ParseArr f) = P.parseMaybe f
+runPipeline (f :>> g) = runPipeline g . runPipeline f
+runPipeline (Fan f g) = \x -> (runPipeline f x, runPipeline g x)
+runPipeline (Split f g) = \(x, y) -> (runPipeline f x, runPipeline g y)
+
+pipelinedShow :: (Show a, Show b) => (a, b) :~> (String, String)
+pipelinedShow = Arr show *** Arr show
+
+typicalMain :: Solution -> (String -> IO ())
+typicalMain sol str = do
+    let (outA, outB) = runPipeline sol str
+    putStrLn $ "part A: " ++ outA
+    putStrLn $ "part B: " ++ outB

@@ -5,8 +5,8 @@ import ListUtils (index2)
 import Numeric.Natural (Natural, minusNaturalMaybe)
 import Positive (Positive, fromNaturalSafe)
 
-import qualified Data.Set as S
-import qualified Parser as P
+import Data.Set qualified as S
+import Parser qualified as P
 
 type Point = (Natural, Natural)
 type Grid = S.Set Point
@@ -30,19 +30,15 @@ yOffset....#...
        ........
 -}
 
-day03' :: SameTypes Grid Natural
-day03' =
-    Solution
-        { parserA = parser
-        , parserB = parser
-        , solverA = solve partASquare
-        , solverB = solve partBSquare
-        }
+day03' :: Solution
+day03' = ParseArr parser >>> Fan solveA solveB >>> pipelinedShow
+  where
+    solveA, solveB :: Grid :~> Natural
+    solveA = Arr $ solve partASquare
+    solveB = Arr $ solve partBSquare
 
 day03 :: String -> IO ()
-day03 contents = do
-    print $ day03'.solverA $ P.parseMaybe day03'.parserA contents
-    print $ day03'.solverB $ P.parseMaybe day03'.parserB contents
+day03 = typicalMain day03'
 
 parser :: P.Parser Maybe Grid
 parser = toSet <$> P.sepEndBy (P.many cell) (P.char '\n')
