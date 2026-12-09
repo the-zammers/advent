@@ -3,8 +3,6 @@
 module Day06 (day06) where
 
 import Common
-import Data.Bifunctor (Bifunctor (..))
-import Data.Foldable (traverse_)
 import Utils (rationalAsInteger)
 
 import Data.Map qualified as M
@@ -38,10 +36,10 @@ day06 :: String -> IO ()
 day06 = typicalMain day06'
 
 parser :: P.Parser Maybe Graph
-parser = toGraph <$> P.endBy eachLine (P.char '\n')
+parser = toGraph <$> P.eachLine eachLine
   where
     eachLine = [(l, rs) | l <- P.nat @Int, _ <- P.char '-', rs <- P.sepBy P.nat (P.char ',')]
-    toGraph = M.fromListWith (++) . concatMap (\(l, rs) -> (l, rs) : ((,[l]) <$> rs))
+    toGraph = M.fromListWith (++) . concatMap (\(l, rs) -> (l, rs) : [(r, [l]) | r <- rs])
 
 {- the big one -}
 
@@ -141,7 +139,7 @@ partB isTest toCoord = do
   where
     toCoord' = bimap toRational toRational . toCoord
     finalConversion :: Alg.Vector 2 Rational -> Maybe Coord
-    finalConversion = fmap (Alg.vectorToPair . fmap fromInteger) . traverse rationalAsInteger
+    finalConversion = map (Alg.vectorToPair . map fromInteger) . traverse rationalAsInteger
     augment :: (Num c) => (a, b) -> (a, b, c)
     augment (a, b) = (a, b, 1)
 

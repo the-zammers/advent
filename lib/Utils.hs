@@ -15,7 +15,10 @@ module Utils
 import Control.Applicative (Alternative (..))
 import Control.Monad (guard)
 import Data.Bool (bool)
+import Data.Coerce (coerce)
+import Data.Monoid (Endo (..))
 import Data.Ratio (Ratio, denominator, numerator)
+import Data.Semigroup (Semigroup (..))
 import Numeric.Natural (Natural)
 import Prelude
 
@@ -40,12 +43,9 @@ binarySearch p (lo, hi)
   where
     mid = (lo + hi) `div` 2
 
--- | Run a function n times, where n >= 0
--- > nTimes n f = appEndo (stimesMonoid n (Endo f))
-nTimes :: Integer -> (a -> a) -> (a -> a)
-nTimes 0 _ = id
-nTimes 1 f = f
-nTimes n f = f . nTimes (n - 1) f
+-- | Run a function n times
+nTimes :: forall a. Natural -> (a -> a) -> (a -> a)
+nTimes = coerce $ stimes @(Endo a) @Natural
 
 untilStable :: (Eq a) => (a -> a) -> (a -> a)
 untilStable f x = go x (f x)

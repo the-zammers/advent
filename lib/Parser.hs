@@ -13,15 +13,17 @@ module Parser
     , word, ident, typeIdent
     , nat, int
     , haskellLexeme
+    , eachLine, asOneLine, indexedGrid
     ) where
 {- FOURMOLU_ENABLE -}
 
 import Control.Applicative (Alternative ((<|>)), asum, empty, many, optional, some)
 import Control.Monad (replicateM, replicateM_)
 import Data.Char (digitToInt, isAlphaNum, isDigit, isLetter, isLowerCase, isSpace, isUpperCase)
-import Data.Maybe (listToMaybe)
 import Data.List.NonEmpty (some1)
+import Data.Maybe (listToMaybe)
 import GHC.Stack (HasCallStack)
+import ListUtils (index2With)
 import State
 
 import Text.ParserCombinators.ReadP qualified as ReadP
@@ -149,4 +151,12 @@ haskellLexeme = show <$> parser
         [(ReadP.EOF, _)] -> empty
         [] -> empty
         (x : xs) -> (x : xs)
-        
+
+eachLine :: (LegalParser m) => Parser m a -> Parser m [a]
+eachLine p = endBy p (char '\n')
+
+asOneLine :: (LegalParser m) => Parser m a -> Parser m a
+asOneLine p = update (filter (/= '\n')) >> p
+
+indexedGrid :: (Integral i, LegalParser m) => (i -> i -> b) -> Parser m a -> Parser m [(b, a)]
+indexedGrid f p = index2With f <$> eachLine (many p)

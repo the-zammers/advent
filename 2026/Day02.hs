@@ -2,14 +2,11 @@ module Day02 (day02) where
 
 import Common
 import ContainerUtils (frequencies, holesMap)
-import Data.Foldable (foldl', maximumBy)
-import Data.List (genericLength)
-import Data.Ord (comparing)
-import Numeric.Natural (Natural)
-import Positive (Positive, takeNonEmpty)
+import Positive (takeNonEmpty)
 import Utils (ifM, untilFailure)
 
-import Data.List.NonEmpty qualified as NE
+import Data.List qualified as L (genericLength)
+import Data.List.NonEmpty qualified as NE (iterate)
 import Data.Map qualified as M
 import Parser qualified as P
 
@@ -37,7 +34,7 @@ day02 :: String -> IO ()
 day02 = typicalMain day02'
 
 parser :: P.Parser Maybe [Color]
-parser = P.many colorParser <* P.char '\n'
+parser = many colorParser <* P.char '\n'
 
 partA :: [Color] -> Distance
 partA = foldl' seek (Distance 0)
@@ -55,24 +52,24 @@ seek (Distance dist) col =
   where
     subAndMod :: (Natural, Natural) -> Natural -> Natural
     subAndMod (a, b) n = mod (a + n - mod b n) n
-    waypointSpacing = genericLength [minBound @Color .. maxBound]
+    waypointSpacing = L.genericLength (universe @Color)
 
-seekMultiple :: Distance -> (Color, Positive) -> NE.NonEmpty Distance
+seekMultiple :: Distance -> (Color, Positive) -> NonEmpty Distance
 seekMultiple dist (col, count) = takeNonEmpty count $ NE.iterate bigStep $ seek dist col
   where
     bigStep :: Distance -> Distance
     bigStep (Distance a) = Distance (a + waypointSpacing)
-    waypointSpacing = genericLength [minBound @Color .. maxBound]
+    waypointSpacing = L.genericLength (universe @Color)
 
 bestAdvance :: (Distance, Buckets) -> Maybe (Distance, Buckets)
-bestAdvance = fmap maximumWithExtraData . NE.nonEmpty . allAdvances
+bestAdvance = map maximumWithExtraData . nonEmpty . allAdvances
   where
     allAdvances (dist, buckets) =
         [ (afterManySteps, buckets') `withSortingData` afterNextStep
         | (bucket, buckets') <- holesMap buckets
         , let steps = seekMultiple dist bucket
-        , let afterNextStep = NE.head steps
-        , let afterManySteps = NE.last steps
+        , let afterNextStep = head steps
+        , let afterManySteps = last steps
         ]
     withSortingData = (,)
     maximumWithExtraData = fst . maximumBy (comparing snd)

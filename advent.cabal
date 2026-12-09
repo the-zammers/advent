@@ -51,7 +51,7 @@ library
         , ListUtils, ContainerUtils, Utils
         , LinAlg
         , Pathing
-        , Finite, Finite.TypeLits
+        , Finite
         , Positive
 
 executable aoc26
@@ -64,9 +64,12 @@ executable aoc26
         , containers ^>=0.8.1
         , array ^>=0.5.8.0
         , advent
+    mixins:
+        base (Prelude as BasePrelude)
+        , base hiding (Prelude)
 
     other-modules:
-        Common
+        Common, Prelude
         , Day01, Day02, Day03, Day04, Day05, Day06
         , Day07, Day08, Day09, Day10, Day11, Day12
 

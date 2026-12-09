@@ -1,6 +1,10 @@
+{-# LANGUAGE DataKinds #-}
+{-# LANGUAGE UndecidableInstances #-}
+
 module Finite
     ( Nat (..)
     , SNat (..)
+    , TypeNat
     , Fin (..)
     , Vec (..)
     , SNatI (..)
@@ -14,16 +18,22 @@ module Finite
 
 import Data.Foldable (toList)
 import Data.Ix
-import qualified Data.List.NonEmpty as NE
 import Data.Void
-import qualified GHC.IsList as IsList
 import Numeric.Natural
+
+import Data.List.NonEmpty qualified as NE
+import GHC.IsList qualified as IsList
+import GHC.TypeNats qualified as GHC
 
 type data Nat = Z | S Nat
 
 data SNat (n :: Nat) where
     SZ :: SNat Z
     SS :: SNat n -> SNat (S n)
+
+type family TypeNat (n :: GHC.Nat) :: Nat where
+    TypeNat 0 = Z
+    TypeNat n = S (TypeNat (n GHC.- 1))
 
 -- not exported!
 class SNatI (n :: Nat) where sing :: SNat n

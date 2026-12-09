@@ -1,13 +1,6 @@
-module Day05
-    ( day05
-    ) where
+module Day05 (day05) where
 
 import Common
-import Control.Monad (guard)
-import Data.Bifunctor (Bifunctor (..))
-import Data.Coerce (coerce)
-import Data.Tuple (swap)
-import Numeric.Natural (Natural)
 import Utils (nTimes, untilFailure)
 
 import Data.Set qualified as S
@@ -24,7 +17,7 @@ data Button
     | Backspace
 
 buttonParser :: P.Parser Maybe Button
-buttonParser = P.between (P.char '[') (P.char ']') $ P.asum buttons
+buttonParser = P.between (P.char '[') (P.char ']') $ asum buttons
   where
     buttons =
         [ [Replace a b | a <- P.nat, _ <- P.string "->", b <- P.nat]
@@ -119,9 +112,9 @@ refoldWithMap = coerce $ refoldWithMap' @ListF @a @b @c @d
 -- the base functor for [a] is isomorphic to Maybe ((,) a)
 newtype ListF a b = ListF (Maybe (a, b))
 instance Functor (ListF a) where
-    fmap f = coerce $ fmap @Maybe (fmap @((,) a) f)
+    fmap f = coerce $ map @Maybe (fmap @((,) a) f)
 instance Bifunctor ListF where
-    bimap f g = coerce $ fmap @Maybe (bimap @(,) f g)
+    bimap f g = coerce $ map @Maybe (bimap @(,) f g)
 
 -- like a normal hylomorphism but with an extra map
 refoldWithMap'

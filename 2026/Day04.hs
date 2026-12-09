@@ -1,18 +1,12 @@
 module Day04 (day04) where
 
 import Common
-import Control.Applicative (Alternative (..), asum)
-import Control.Monad (guard)
-import Data.Coerce (coerce)
-import Data.Foldable (foldlM)
-import Data.Maybe (fromMaybe)
+import Data.List.NonEmpty (init, transpose, zipWith)
 import ListUtils (chunksOfNonEmpty')
-import Numeric.Natural (Natural)
-import Positive (Positive, lengthNonEmpty)
+import Positive (lengthNonEmpty)
 
-import Data.List.NonEmpty qualified as NE
+import Data.List.NonEmpty qualified as NE (fromList)
 import Parser qualified as P
-import State qualified as P
 
 {-
     Cute but could be more efficient (though laziness is helping a bunch): O(n^2)
@@ -47,36 +41,33 @@ unify x y = unifyUnsafe x y <$ guard (matches x y)
     unifyUnsafe :: forall a. OrWild a -> OrWild a -> OrWild a
     unifyUnsafe = coerce $ (<|>) @Maybe @a -- given that they don't conflict
 
+nonwildcard :: a -> OrWild a
+nonwildcard = OrWild . Just
+
 wildcard :: OrWild a
 wildcard = OrWild Nothing
 
 {- actual solution -}
 
 type Barcode = [OrWild Color]
-type BarcodeFragment = NE.NonEmpty (OrWild Color)
+type BarcodeFragment = NonEmpty (OrWild Color)
 
 day04' :: Solution
-day04' = Fan (fst partA) (fst partB) >>> Split (snd partA) (snd partB) >>> pipelinedShow
-  where
-    partA :: (String :~> [Barcode], [Barcode] :~> Natural)
-    partA = (ParseArr (eachLine parser), Arr (sum . map solve))
-    partB :: (String :~> Barcode, Barcode :~> Natural)
-    partB = (ParseArr (asOneLine parser), Arr solve)
+day04' =
+    Fan
+        (ParseArr (P.eachLine parser) >>> Arr (sum . map solve))
+        (ParseArr (P.asOneLine parser) >>> Arr solve)
+        >>> pipelinedShow
 
 day04 :: String -> IO ()
 day04 = typicalMain day04'
 
 parser :: P.Parser Maybe Barcode
-parser = P.many $ (wildcard <$ P.char '?') P.<|> (OrWild . Just <$> colorParser)
-
-eachLine :: P.Parser Maybe a -> P.Parser Maybe [a]
-eachLine p = P.endBy p (P.char '\n')
-asOneLine :: P.Parser Maybe a -> P.Parser Maybe a
-asOneLine p = P.update (filter (/= '\n')) *> p
+parser = many $ (wildcard <$ P.char '?') <|> (nonwildcard <$> colorParser)
 
 -- we don't see zero-length barcodes in the input, but it makes the types easier
 solve :: Barcode -> Natural
-solve xs = case NE.nonEmpty xs of
+solve xs = case nonEmpty xs of
     Nothing -> 0
     Just barcode ->
         (fromIntegral . lengthNonEmpty)
@@ -85,10 +76,12 @@ solve xs = case NE.nonEmpty xs of
               | n <- nonTrivialChunkLengths barcode
               ]
   where
-    verticalUnify :: NE.NonEmpty BarcodeFragment -> Maybe BarcodeFragment
-    verticalUnify = mapVia sequenceA (foldlM unify wildcard) NE.transpose
-    nonTrivialChunkLengths :: NE.NonEmpty a -> [Positive]
-    nonTrivialChunkLengths = NE.init . NE.zipWith const (NE.fromList [1 ..])
+    verticalUnify :: NonEmpty BarcodeFragment -> Maybe BarcodeFragment
+    verticalUnify = mapVia sequenceA (foldlM1 unify) transpose
+    nonTrivialChunkLengths :: NonEmpty a -> [Positive]
+    nonTrivialChunkLengths = init . zipWith const (NE.fromList [1 ..])
+
+-- nonTrivialChunkLengths ls = init [i | i <- NE.fromList [1 ..] | _ <- ls]
 
 {-
     looser than actual `sequenceA . fmap fun . distribute`, but has kind of the same shape. ish.
@@ -105,4 +98,4 @@ mapVia
     -> (f a -> h a)
     -> (forall b. f (g b) -> g (f b)) -- distribute
     -> (f (g a) -> h (g a))
-mapVia back fun there = back . fmap fun . there
+mapVia back fun there = back . map fun . there

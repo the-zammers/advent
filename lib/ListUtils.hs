@@ -1,5 +1,8 @@
+{-# LANGUAGE ParallelListComp #-}
+
 module ListUtils
     ( index2
+    , index2With
     , (!??)
     , search
     , pairs
@@ -34,6 +37,9 @@ import Data.List.NonEmpty qualified as NE
 -- | Convert a 2D nested list into a 1D indexed (ascending) list
 index2 :: (Integral i) => [[a]] -> [((i, i), a)]
 index2 contents = [((r, c), x) | (r, xs) <- zip [0 ..] contents, (c, x) <- zip [0 ..] xs]
+
+index2With :: (Integral i) => (i -> i -> b) -> [[a]] -> [(b, a)]
+index2With f contents = [(f r c, x) | (r, xs) <- zip [0 ..] contents, (c, x) <- zip [0 ..] xs]
 
 -- | Assuming a square grid, calculate the bounds of a 2D nested list
 getBounds :: (Num n) => [[a]] -> ((n, n), (n, n))

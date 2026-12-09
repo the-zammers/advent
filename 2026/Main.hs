@@ -2,8 +2,7 @@
 
 module Main (main) where
 
-import Data.Bifunctor (bimap)
-import Data.Either (partitionEithers)
+import Data.List (unlines)
 import Day01 (day01)
 import Day02 (day02)
 import Day03 (day03)
@@ -17,15 +16,14 @@ import Day10 (day10)
 import Day11 (day11)
 import Day12 (day12)
 import ListUtils (groupAllWith2)
-import Numeric.Natural (Natural, minusNaturalMaybe)
-import System.Environment (getArgs)
+import Numeric.Natural (minusNaturalMaybe)
 
-import qualified Data.List.NonEmpty as NE
-import qualified Finite as F
-import qualified Finite.TypeLits as F
-import qualified Parser as P
+import Finite qualified as F
+import Parser qualified as P
+import System.Environment qualified as IO (getArgs)
+import System.IO qualified as IO (FilePath, putStrLn, readFile)
 
-type Twelve = F.ConvertNat 12
+type Twelve = F.TypeNat 12
 type Day = F.Fin Twelve
 
 dayFunctions :: F.Vec Twelve (String -> IO ())
@@ -46,7 +44,7 @@ dayFunctions =
 
 main :: IO ()
 main = do
-    parsed <- mapM (\path -> (path,) `composeHelper` parseHeader <$> readFile path) =<< getArgs
+    parsed <- mapM (\path -> (path,) `composeHelper` parseHeader <$> IO.readFile path) =<< IO.getArgs
     case partitionEithers parsed of
         ([], successes) ->
             mapM_ printGroup $ groupAllWith2 id successes
@@ -55,21 +53,21 @@ main = do
   where
     composeHelper :: (Functor f) => (b -> c) -> (a -> Either b (f b)) -> (a -> (Either c (f c)))
     composeHelper g f = bimap g (fmap g) . f
-    printGroup :: (Day, NE.NonEmpty (FilePath, String)) -> IO ()
+    printGroup :: (Day, NonEmpty (IO.FilePath, String)) -> IO ()
     printGroup (day, xs) = do
-        putStrLn $ "[ Day " ++ show (1 + F.finiteToNatural day) ++ " ]"
+        IO.putStrLn $ "[ Day " ++ show (1 + F.finiteToNatural day) ++ " ]"
         mapM_ (runTest day) xs
-        putStrLn ""
+        IO.putStrLn ""
 
-runTest :: Day -> (FilePath, String) -> IO ()
+runTest :: Day -> (IO.FilePath, String) -> IO ()
 runTest day (path, input) = do
-    putStrLn $ path ++ ":"
+    IO.putStrLn $ path ++ ":"
     (dayFunctions F.! day) input
 
-printFailure :: (FilePath, String) -> IO ()
+printFailure :: (IO.FilePath, String) -> IO ()
 printFailure (path, err) = do
-    putStrLn $ "Failed to parse header of input file " ++ path ++ ":"
-    putStrLn err
+    IO.putStrLn $ "Failed to parse header of input file " ++ path ++ ":"
+    IO.putStrLn err
 
 parseHeader :: String -> Either String (Day, String)
 parseHeader contents = do
@@ -93,7 +91,8 @@ parseHeader contents = do
     day' <-
         maybeToEither
             ("The header is for day " ++ show day ++ " of 2026, but Advent of Code 2026's days are numbered 1-12.")
-            $ F.naturalToFinite F.sing =<< minusNaturalMaybe day 1
+            $ F.naturalToFinite F.sing
+                =<< minusNaturalMaybe day 1
     pure (day', rest)
   where
     maybeToEither :: a -> Maybe b -> Either a b
@@ -119,11 +118,11 @@ parser =
   where
     answer :: P.Parser Maybe Answer
     answer =
-        P.asum
-            [ [AnswerNewtype t x | t <- P.typeIdent, _ <- P.some P.whitespace, x <- answer]
+        asum
+            [ [AnswerNewtype t x | t <- P.typeIdent, _ <- some P.whitespace, x <- answer]
             , AnswerUnknown <$ P.char '?'
             , AnswerIrrelevant <$ P.char '-'
             , AnswerLiteral <$> P.removeBacktracking P.haskellLexeme
             ]
     padLeft :: P.Parser Maybe a -> P.Parser Maybe a
-    padLeft = (P.many P.whitespace *>)
+    padLeft = (many P.whitespace *>)

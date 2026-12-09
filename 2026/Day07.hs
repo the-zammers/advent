@@ -1,25 +1,20 @@
+{-# OPTIONS_GHC -w #-}
+
 {- INCOMPLETE: gave in and used a Z3 solver because I couldn't get part B
     it seems like every individual step is correct, but after Gaussian elimination X's positions turn out to not be pivot columns: definitely wrong but I can't track down *why*
-        - only has one value in the column and it's not in the left-most position: back substitution doesn't help
+        - only has one value in the column and it's not the left-most nonzero in the row: back substitution doesn't help
     TODO: to debug/rewrite/relearn Gaussian elimination
 -}
-{-# OPTIONS_GHC -w #-}
 
 module Day07 (day07) where
 
 import Common
-import Control.Monad (guard)
-import Data.Bifunctor (Bifunctor (..))
-import Data.Foldable (maximumBy)
-import Data.Function (fix, on)
-import Data.Maybe (fromMaybe, isJust, isNothing, listToMaybe)
-import Data.Ord (comparing)
-import Data.Traversable (forM)
+import Data.List ((!!))
 
 import Control.Monad.ST qualified as ST
 import Data.Array.ST qualified as MA
 import Data.Array.Unboxed qualified as A
-import Data.List qualified as List
+import Data.List qualified as L (drop, dropWhile, replicate, reverse, singleton, unlines, unwords, zip, zipWith)
 import Data.List.NonEmpty qualified as NE
 import Data.Map.Lazy qualified as M
 import Debug.Trace qualified as Debug
@@ -61,7 +56,7 @@ day07 contents = do
     typicalMain day07' contents
 
 parser :: P.Parser Maybe (M.Map String [Location])
-parser = M.fromListWith (++) . List.map (second List.singleton) <$> P.endBy locationParser (P.char '\n')
+parser = M.fromListWith (++) . map (second L.singleton) <$> P.eachLine locationParser
 
 {-
 partA' map = (M.!? "SHOVEL") $ until (\map -> isExact $ map M.! "SHOVEL") partA map
@@ -140,7 +135,7 @@ partB relations =
         -}
 
 prettyPrintArray :: (Show a) => A.Array (Int, Int) a -> String
-prettyPrintArray arr = unlines [unwords ['\t' : show (arr A.! (i, j)) | j <- [minc .. maxc]] | i <- [minr .. maxr]]
+prettyPrintArray arr = L.unlines [L.unwords ['\t' : show (arr A.! (i, j)) | j <- [minc .. maxc]] | i <- [minr .. maxr]]
   where
     ((minr, minc), (maxr, maxc)) = A.bounds arr
 
@@ -164,7 +159,7 @@ setupArraySparse relations = ((bounds, M.fromList xs), (bounds, M.fromList ys))
 
     xys :: [((Int, Int), (Rational, Rational))]
     xys = do
-        (row, (key, loc)) <- zip [0 ..] [(k, l) | (k, ls) <- M.toList relations, l <- ls]
+        (row, (key, loc)) <- L.zip [0 ..] [(k, l) | (k, ls) <- M.toList relations, l <- ls]
         case loc of
             Exact x y ->
                 [ ((row, toId key), (1, 1))
@@ -346,17 +341,17 @@ gaussianEliminationM arr0 = do
         -}
 
 checkREF :: SparseMatrix Rational -> ((Bool, Bool), [Maybe Int])
-checkREF (((minr, minc), (maxr, maxc)), arr) = ((strictlyIncreasing pivots, all isNothing (dropWhile isJust leads)), leads)
+checkREF (((minr, minc), (maxr, maxc)), arr) = ((strictlyIncreasing pivots, all isNothing (L.dropWhile isJust leads)), leads)
   where
     leadCol r = listToMaybe [i | i <- [minc .. maxc - 1], maybe False (/= 0) $ arr M.!? (r, i)]
     leads = map leadCol [minr .. maxr]
     pivots = [c | Just c <- leads]
-    strictlyIncreasing xs = and (zipWith (<) xs (drop 1 xs))
+    strictlyIncreasing xs = and (L.zipWith (<) xs (L.drop 1 xs))
 
 backSubstitute :: A.Array (Int, Int) Rational -> [Maybe Rational]
 backSubstitute arr0 =
     let pivots = getPivots minr minc
-        xs = go (replicate (maxc - minc + 1) 0) $ reverse $ pivots
+        xs = go (L.replicate (maxc - minc + 1) 0) $ L.reverse $ pivots
         pivotCols = [c | (r, c) <- pivots]
      in map (\x -> if x `elem` pivotCols then Just (xs !! x) else Nothing) [minc .. maxc - 1]
   where

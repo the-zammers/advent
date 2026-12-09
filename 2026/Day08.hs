@@ -1,11 +1,11 @@
 module Day08 (day08) where
 
 import Common
-import Numeric.Natural (Natural, minusNaturalMaybe)
-import Positive (Positive, positivePlusNatural, weakPred)
+import Data.List (genericIndex, genericLength, genericTake)
+import Numeric.Natural (minusNaturalMaybe)
+import Positive (positivePlusNatural, weakPred)
 import Utils (isqrt, untilFailure)
 
-import Data.List qualified as L
 import Parser qualified as P
 
 data SeedWithParameters = SeedWithParameters
@@ -29,7 +29,7 @@ day08 contents = typicalMain day08' contents
 parser :: P.Parser Maybe SeedWithParameters
 parser =
     [ SeedWithParameters {seed = seed, start = start, length = len}
-    | seed <- P.string "Seed: " *> P.many P.lower <* P.char '\n'
+    | seed <- P.string "Seed: " *> many P.lower <* P.char '\n'
     , start <- P.string "Password start: " *> P.nat <* P.char '\n'
     , len <- P.string "Password length: " *> P.nat <* P.char '\n'
     ]
@@ -39,19 +39,19 @@ incrementStart n params = params {start = positivePlusNatural params.start n}
 
 generatePassword :: SeedWithParameters -> Password
 generatePassword params =
-    let indices = L.genericTake params.length [weakPred params.start ..]
-        refineIndex' = refineIndex (L.genericLength params.seed)
+    let indices = genericTake params.length [weakPred params.start ..]
+        refineIndex' = refineIndex (genericLength params.seed)
      in gather params.seed $ fmap refineIndex' $ indices
   where
     gather :: (Integral i) => [a] -> [i] -> [a]
-    gather xs = fmap (L.genericIndex xs)
+    gather xs = fmap (genericIndex xs)
 
 -- only recursive function
 refineIndex :: Natural -> (Natural -> Natural)
 refineIndex len = untilFailure $ \n -> do
     n' <- minusNaturalMaybe n len
-    let (index, tri) = previousTriangularNumber n'
-    pure $ 2 * index - (n' - tri)
+    let (k, tri) = previousTriangularNumber n'
+    pure $ 2 * k - (n' - tri)
 
 {-
     index: largest k such that k(k+1)/2 <= n
@@ -61,5 +61,5 @@ refineIndex len = untilFailure $ \n -> do
 -}
 previousTriangularNumber :: Natural -> (Natural, Natural)
 previousTriangularNumber n =
-    let index = (isqrt (8 * n + 1) - 1) `div` 2
-     in (index, index * (index + 1) `div` 2)
+    let k = (isqrt (8 * n + 1) - 1) `div` 2
+     in (k, k * (k + 1) `div` 2)

@@ -4,17 +4,13 @@ module Common
     , runPipeline
     , pipelinedShow
     , typicalMain
-    , (>>>)
-    , (<<<)
-    , (&&&)
-    , (***)
     ) where
 
-import Control.Arrow
-import Control.Category
-import Prelude hiding (id, (.))
+import Control.Arrow (Arrow (..), ArrowApply (..), ArrowChoice (..))
+import Control.Category (Category (..))
 
-import Parser qualified as P
+import Parser qualified as P (Parser, parseMaybe)
+import System.IO qualified as IO (putStrLn)
 
 {- pipeline -}
 
@@ -56,5 +52,5 @@ pipelinedShow = Arr show *** Arr show
 typicalMain :: Solution -> (String -> IO ())
 typicalMain sol str = do
     let (outA, outB) = runPipeline sol str
-    putStrLn $ "part A: " ++ outA
-    putStrLn $ "part B: " ++ outB
+    IO.putStrLn $ "part A: " ++ outA
+    IO.putStrLn $ "part B: " ++ outB

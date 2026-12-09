@@ -259,7 +259,9 @@ module DayXY (dayXY) where
 
 import Common
 
-import Debug.Trace qualified as Debug
+{- import Data.List qualified as L -}
+{- import Data.List.NonEmpty qualified as NE -}
+{- import Debug.Trace qualified as Debug -}
 import Parser qualified as P
 
 dayXY' :: Solution
